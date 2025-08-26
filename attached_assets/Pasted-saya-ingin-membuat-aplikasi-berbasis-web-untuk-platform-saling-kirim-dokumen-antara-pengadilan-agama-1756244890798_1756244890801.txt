@@ -1,0 +1,27 @@
+saya ingin membuat aplikasi berbasis web untuk platform saling kirim dokumen antara pengadilan agama tutuyan dengan pemerintah daerah kabupaten boolang mongondow timur dengan nama aplikasi "SIMPERA" dan tagline "Sistem Informasi Monitoring Perceraian ASN - Koordinasi Cepat, Hak Terlindungi" 
+
+rencananya ada 3 user yaitu admin, petugas 1 (pa tutuyan), dan petugas 2 (pemda boltim). 
+
+jadi nanti ada 3 user untuk login dan passwordnya, pada halaman login juga harus menyertakan logo PA Tutuyan dan juga logo Pemda Boltim, tambahkan juga autentikasi captcha pada form login.
+
+---> di petugas 1 nanti ada kolom/fitur/menu: 
+
+1. fitur dan menu upload/kirim putusan yang didalamnya ada kolom untuk upload file putusan atau penetapan (bisa docx bisa pdf), dilengkapi dengan form isian yang pertama adalah klasifikasi perkara, jadi user bisa memilih antara lain cerai talak, cerai gugat, dispensasi kawin dan itsbat nikah. lalu dilengkapi dengan nomor perkara dan nama penggugat dan tergugat, dan kolom nama asn yang ada dalam pihak berperkara (bisa isi lebih dari satu orang). tambahkan juga kolom untuk amar putusan yang nantinya akan diisi untuk kewajiban penggugat berapa untuk menafkahi anaknya dan mantan istrinya. Dokumen ini nanti harus muncul pada panel petugas pemda, jadi agar petugas pemda bisa melihat dokumen putusan juga mengelola file yang dikirim oleh petugas PA Tutuyan.
+
+2. fitur dan menu upload/kirim pemberitahuan yang di dalamnya terdapat fungsi untuk saling kirim pesan yang intinya untuk mengirimkan pemberitahuan ke petugas 2 apabila ada asn pemda boltim yang mengajukan cerai tanpa izin cerai termasuk untuk mengirimkan pemberitahuan tertulis kepada petugas 2 untuk asn yang digugat cerai (menjadi pihak tergugat) di pengadilan agama tutuyan 
+
+3. harus ada juga fitur menerima pesan dan dokumen dari petugas 2 
+
+
+---> di panel petugas 2 nanti harus ada ada menu
+
+1. upload/kirim surat keterangan untuk asn yang digugat setelah menerima pemberitahuan dari petugas 1 dan juga untuk upload atau kirim izin cerai bagi asn selain disediakan kolom upload file juga disediakan form isian yang berisi nama lengkap, nip, tempat tanggal lahir, satuan kerja, dan jabatan yang nantinya akan diisi sama petugas 2, form izin cerai tolong dilengkapi juga untuk fitur upload pernyataan kesediaan memenuhi hak nafkah anak dan slip gaji nya.
+
+2. dipanel ini juga harus ada fitur menerima pesan dan dokumen dari petugas 1 
+
+3. dan tambahkan fitur lagi untuk pengaturan link ptsp Online yang akan disambungkan ke Zoom meeting untuk komunikasi lebih intens antara pengadilan agama tutuyan dan pemda boltim dalam rangka penyuluhan hukum bagi asn pemda boltim yang terkait dengan tugas pengadilan agama tutuyan.
+
+dan tambahkan 1 fitur lagi yaitu fitur chat realtime antara petugas PA Tutuyan dan petugas Pemda, fitur chat ini harus memiliki tampilan seperti whatsapp dan memiliki widget chat yang mengambang disetiap dashboard user (petugas PA dan Petugas Pemda). Jadi fitur chat ini mengambang pada panel setiap petugas, dan fungsinya berbeda dari penerimaan pesan dan dokumen, fitur chat ini hanya digunakan untuk saling chatingan saja antara petugas 1 dan petugas 2
+
+tolong dibuat yang bagus rancangannya apabila ada yang kurang-kurang tolong bisa dilengkapi
+gunakan tampilan website yang menarik dan memiliki tampilan yang sesuai dengan nuansa hukum pemerintah dan pengadilan agama
