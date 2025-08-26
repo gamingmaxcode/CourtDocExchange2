@@ -24,9 +24,11 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Document, Notification } from "@shared/schema";
 import { FloatingChat } from "@/components/floating-chat";
+import { useLocation } from "wouter";
 
 export default function Dashboard() {
   const { user, logoutMutation } = useAuth();
+  const [location, navigate] = useLocation();
 
   const { data: documents = [] } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
@@ -154,9 +156,10 @@ export default function Dashboard() {
             <ul className="space-y-2">
               <li>
                 <Button
-                  variant="default"
+                  variant={location === "/" ? "default" : "ghost"}
                   className="w-full justify-start"
                   data-testid="nav-dashboard"
+                  onClick={() => navigate("/")}
                 >
                   <Gavel className="w-4 h-4 mr-2" />
                   Dashboard
@@ -166,9 +169,10 @@ export default function Dashboard() {
                 <>
                   <li>
                     <Button
-                      variant="ghost"
+                      variant={location === "/upload-putusan" ? "default" : "ghost"}
                       className="w-full justify-start"
                       data-testid="nav-upload-putusan"
+                      onClick={() => navigate("/upload-putusan")}
                     >
                       <Upload className="w-4 h-4 mr-2" />
                       Upload Putusan
@@ -176,9 +180,10 @@ export default function Dashboard() {
                   </li>
                   <li>
                     <Button
-                      variant="ghost"
+                      variant={location === "/kirim-pemberitahuan" ? "default" : "ghost"}
                       className="w-full justify-start"
                       data-testid="nav-kirim-pemberitahuan"
+                      onClick={() => navigate("/kirim-pemberitahuan")}
                     >
                       <NotebookPen className="w-4 h-4 mr-2" />
                       Kirim Pemberitahuan
@@ -188,9 +193,10 @@ export default function Dashboard() {
               )}
               <li>
                 <Button
-                  variant="ghost"
+                  variant={location === "/pesan-masuk" ? "default" : "ghost"}
                   className="w-full justify-start relative"
                   data-testid="nav-pesan-masuk"
+                  onClick={() => navigate("/pesan-masuk")}
                 >
                   <Inbox className="w-4 h-4 mr-2" />
                   Pesan Masuk
@@ -203,9 +209,10 @@ export default function Dashboard() {
               </li>
               <li>
                 <Button
-                  variant="ghost"
+                  variant={location === "/dokumen" ? "default" : "ghost"}
                   className="w-full justify-start"
                   data-testid="nav-dokumen"
+                  onClick={() => navigate("/dokumen")}
                 >
                   <FileText className="w-4 h-4 mr-2" />
                   Dokumen
@@ -213,9 +220,10 @@ export default function Dashboard() {
               </li>
               <li>
                 <Button
-                  variant="ghost"
+                  variant={location === "/ptsp-online" ? "default" : "ghost"}
                   className="w-full justify-start"
                   data-testid="nav-ptsp-online"
+                  onClick={() => navigate("/ptsp-online")}
                 >
                   <Video className="w-4 h-4 mr-2" />
                   PTSP Online

@@ -11,6 +11,7 @@ import Dashboard from "@/pages/dashboard";
 import UploadPutusan from "@/pages/upload-putusan";
 import KirimPemberitahuan from "@/pages/kirim-pemberitahuan";
 import PesanMasuk from "@/pages/pesan-masuk";
+import Dokumen from "@/pages/dokumen";
 import PtspOnline from "@/pages/ptsp-online";
 
 function Router() {
@@ -20,6 +21,7 @@ function Router() {
       <ProtectedRoute path="/upload-putusan" component={UploadPutusan} />
       <ProtectedRoute path="/kirim-pemberitahuan" component={KirimPemberitahuan} />
       <ProtectedRoute path="/pesan-masuk" component={PesanMasuk} />
+      <ProtectedRoute path="/dokumen" component={Dokumen} />
       <ProtectedRoute path="/ptsp-online" component={PtspOnline} />
       <Route path="/auth" component={AuthPage} />
       <Route component={NotFound} />
