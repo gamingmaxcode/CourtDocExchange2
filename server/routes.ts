@@ -5,7 +5,7 @@ import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import multer from "multer";
 import path from "path";
-import { insertDocumentSchema, insertNotificationSchema, insertAsnPermitSchema, insertPtspMeetingSchema } from "@shared/schema";
+import { insertDocumentSchema, insertNotificationSchema, insertAsnPermitSchema, insertPtspMeetingSchema, insertAsnDocumentSchema } from "@shared/schema";
 
 // Setup multer for file uploads
 const upload = multer({
@@ -15,6 +15,23 @@ const upload = multer({
   },
   fileFilter: (req, file, cb) => {
     const allowedTypes = ['.pdf', '.docx', '.doc'];
+    const fileExt = path.extname(file.originalname).toLowerCase();
+    if (allowedTypes.includes(fileExt)) {
+      cb(null, true);
+    } else {
+      cb(new Error('File type not allowed'));
+    }
+  },
+});
+
+// Setup multer for multiple file upload for ASN documents
+const asnDocUpload = multer({
+  dest: "uploads/asn-documents/",
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['.pdf', '.docx', '.doc', '.jpg', '.jpeg', '.png'];
     const fileExt = path.extname(file.originalname).toLowerCase();
     if (allowedTypes.includes(fileExt)) {
       cb(null, true);
@@ -231,6 +248,121 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ valid: true });
     } else {
       res.json({ valid: false });
+    }
+  });
+
+  // ASN Document routes
+  app.post("/api/asn-documents", requireAuth, asnDocUpload.fields([
+    { name: 'file', maxCount: 1 },
+    { name: 'pernyataanFile', maxCount: 1 },
+    { name: 'slipGajiFile', maxCount: 1 }
+  ]), async (req, res) => {
+    try {
+      const { type } = req.body;
+      
+      if (!type || (type !== 'surat_keterangan' && type !== 'izin_cerai')) {
+        return res.status(400).json({ message: "Invalid document type" });
+      }
+
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+      
+      let documentData: any = {
+        type,
+        uploaderId: req.user?.id,
+      };
+
+      if (type === 'surat_keterangan') {
+        documentData = {
+          ...documentData,
+          asnName: req.body.asnName,
+          nipAsn: req.body.nipAsn,
+          keterangan: req.body.keterangan,
+          filePath: files?.file?.[0]?.path || null,
+        };
+      } else if (type === 'izin_cerai') {
+        documentData = {
+          ...documentData,
+          namaLengkap: req.body.namaLengkap,
+          nip: req.body.nip,
+          tempatLahir: req.body.tempatLahir,
+          tanggalLahir: req.body.tanggalLahir,
+          satuanKerja: req.body.satuanKerja,
+          jabatan: req.body.jabatan,
+          pernyataanFilePath: files?.pernyataanFile?.[0]?.path || null,
+          slipGajiFilePath: files?.slipGajiFile?.[0]?.path || null,
+        };
+      }
+
+      // Validasi dengan schema
+      const parsedData = insertAsnDocumentSchema.parse(documentData);
+      
+      const document = await storage.createAsnDocument({
+        ...parsedData,
+        uploaderId: req.user?.id || "",
+      });
+
+      // Buat notifikasi ke PA Tutuyan
+      const paUser = await storage.getUserByUsername('patutuyan');
+      if (paUser) {
+        const notifTitle = type === 'surat_keterangan' 
+          ? 'Surat Keterangan ASN Diterima'
+          : 'Permohonan Izin Cerai ASN Diterima';
+        
+        const notifContent = type === 'surat_keterangan'
+          ? `Surat keterangan untuk ASN ${documentData.asnName} (${documentData.nipAsn}) telah dikirim oleh Pemda Boltim`
+          : `Permohonan izin cerai untuk ASN ${documentData.namaLengkap} (${documentData.nip}) telah dikirim oleh Pemda Boltim`;
+
+        await storage.createNotification({
+          senderId: req.user?.id || "",
+          recipientId: paUser.id,
+          type: "document",
+          title: notifTitle,
+          content: notifContent,
+        });
+      }
+
+      res.status(201).json(document);
+    } catch (error) {
+      console.error('Error creating ASN document:', error);
+      res.status(500).json({ message: "Internal server error", error: (error as any).message });
+    }
+  });
+
+  app.get("/api/asn-documents", requireAuth, async (req, res) => {
+    try {
+      const documents = await storage.getAsnDocuments();
+      res.json(documents);
+    } catch (error) {
+      console.error('Error fetching ASN documents:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/asn-documents/:id", requireAuth, async (req, res) => {
+    try {
+      const document = await storage.getAsnDocumentById(req.params.id);
+      if (!document) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+      res.json(document);
+    } catch (error) {
+      console.error('Error fetching ASN document:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/asn-documents/:id/status", requireAuth, async (req, res) => {
+    try {
+      const { status } = req.body;
+      if (!status || !['pending', 'approved', 'rejected'].includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+      
+      await storage.updateAsnDocumentStatus(req.params.id, status);
+      res.json({ message: "Status updated successfully" });
+    } catch (error) {
+      console.error('Error updating ASN document status:', error);
+      res.status(500).json({ message: "Internal server error" });
     }
   });
 

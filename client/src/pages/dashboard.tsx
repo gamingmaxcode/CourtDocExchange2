@@ -195,6 +195,19 @@ export default function Dashboard() {
                   </li>
                 </>
               )}
+              {user?.role === "pemda_boltim" && (
+                <li>
+                  <Button
+                    variant={location === "/kirim-surat-asn" ? "default" : "ghost"}
+                    className="w-full justify-start"
+                    data-testid="nav-kirim-surat-asn"
+                    onClick={() => navigate("/kirim-surat-asn")}
+                  >
+                    <FileText className="w-4 h-4 mr-2" />
+                    Layanan ASN
+                  </Button>
+                </li>
+              )}
               <li>
                 <Button
                   variant={location === "/pesan-masuk" ? "default" : "ghost"}

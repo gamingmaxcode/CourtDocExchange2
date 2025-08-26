@@ -78,6 +78,33 @@ export const ptspMeetings = pgTable("ptsp_meetings", {
   createdAt: timestamp("created_at").default(sql`now()`).notNull(),
 });
 
+export const asnDocuments = pgTable("asn_documents", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  uploaderId: varchar("uploader_id").notNull().references(() => users.id),
+  type: varchar("type", { enum: ["surat_keterangan", "izin_cerai"] }).notNull(),
+  
+  // Data ASN
+  asnName: text("asn_name"),
+  nipAsn: text("nip_asn"),
+  keterangan: text("keterangan"),
+  
+  // Data untuk izin cerai
+  namaLengkap: text("nama_lengkap"),
+  nip: text("nip"),
+  tempatLahir: text("tempat_lahir"),
+  tanggalLahir: text("tanggal_lahir"),
+  satuanKerja: text("satuan_kerja"),
+  jabatan: text("jabatan"),
+  
+  // File paths
+  filePath: text("file_path"),
+  pernyataanFilePath: text("pernyataan_file_path"),
+  slipGajiFilePath: text("slip_gaji_file_path"),
+  
+  status: varchar("status", { enum: ["pending", "approved", "rejected"] }).default("pending"),
+  createdAt: timestamp("created_at").default(sql`now()`).notNull(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   documents: many(documents),
@@ -87,6 +114,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   receivedMessages: many(chatMessages, { relationName: "recipient" }),
   asnPermits: many(asnPermits),
   ptspMeetings: many(ptspMeetings),
+  asnDocuments: many(asnDocuments),
 }));
 
 export const documentsRelations = relations(documents, ({ one, many }) => ({
@@ -141,6 +169,13 @@ export const ptspMeetingsRelations = relations(ptspMeetings, ({ one }) => ({
   }),
 }));
 
+export const asnDocumentsRelations = relations(asnDocuments, ({ one }) => ({
+  uploader: one(users, {
+    fields: [asnDocuments.uploaderId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -178,6 +213,13 @@ export const insertPtspMeetingSchema = createInsertSchema(ptspMeetings).omit({
   createdAt: true,
 });
 
+export const insertAsnDocumentSchema = createInsertSchema(asnDocuments).omit({
+  id: true,
+  uploaderId: true,
+  createdAt: true,
+  status: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -191,3 +233,6 @@ export type AsnPermit = typeof asnPermits.$inferSelect;
 export type InsertAsnPermit = z.infer<typeof insertAsnPermitSchema>;
 export type PtspMeeting = typeof ptspMeetings.$inferSelect;
 export type InsertPtspMeeting = z.infer<typeof insertPtspMeetingSchema>;
+
+export type AsnDocument = typeof asnDocuments.$inferSelect;
+export type InsertAsnDocument = z.infer<typeof insertAsnDocumentSchema>;

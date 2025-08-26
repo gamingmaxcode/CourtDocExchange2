@@ -13,6 +13,7 @@ import KirimPemberitahuan from "@/pages/kirim-pemberitahuan";
 import PesanMasuk from "@/pages/pesan-masuk";
 import Dokumen from "@/pages/dokumen";
 import PtspOnline from "@/pages/ptsp-online";
+import KirimSuratASN from "@/pages/kirim-surat-asn";
 
 function Router() {
   return (
@@ -23,6 +24,7 @@ function Router() {
       <ProtectedRoute path="/pesan-masuk" component={PesanMasuk} />
       <ProtectedRoute path="/dokumen" component={Dokumen} />
       <ProtectedRoute path="/ptsp-online" component={PtspOnline} />
+      <ProtectedRoute path="/kirim-surat-asn" component={KirimSuratASN} />
       <Route path="/auth" component={AuthPage} />
       <Route component={NotFound} />
     </Switch>

@@ -5,6 +5,7 @@ import {
   chatMessages, 
   asnPermits, 
   ptspMeetings,
+  asnDocuments,
   type User, 
   type InsertUser,
   type Document,
@@ -16,7 +17,9 @@ import {
   type AsnPermit,
   type InsertAsnPermit,
   type PtspMeeting,
-  type InsertPtspMeeting
+  type InsertPtspMeeting,
+  type AsnDocument,
+  type InsertAsnDocument
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, or, and } from "drizzle-orm";
@@ -54,6 +57,12 @@ export interface IStorage {
   // PTSP Meeting operations
   createPtspMeeting(meeting: InsertPtspMeeting & { createdById: string }): Promise<PtspMeeting>;
   getPtspMeetings(): Promise<PtspMeeting[]>;
+  
+  // ASN Document operations
+  createAsnDocument(document: InsertAsnDocument & { uploaderId: string }): Promise<AsnDocument>;
+  getAsnDocuments(): Promise<AsnDocument[]>;
+  getAsnDocumentById(id: string): Promise<AsnDocument | undefined>;
+  updateAsnDocumentStatus(id: string, status: string): Promise<void>;
   
   sessionStore: session.SessionStore;
 }
@@ -190,6 +199,30 @@ export class DatabaseStorage implements IStorage {
 
   async getPtspMeetings(): Promise<PtspMeeting[]> {
     return await db.select().from(ptspMeetings).orderBy(desc(ptspMeetings.createdAt));
+  }
+
+  async createAsnDocument(document: InsertAsnDocument & { uploaderId: string }): Promise<AsnDocument> {
+    const [asnDoc] = await db
+      .insert(asnDocuments)
+      .values(document)
+      .returning();
+    return asnDoc;
+  }
+
+  async getAsnDocuments(): Promise<AsnDocument[]> {
+    return await db.select().from(asnDocuments).orderBy(desc(asnDocuments.createdAt));
+  }
+
+  async getAsnDocumentById(id: string): Promise<AsnDocument | undefined> {
+    const [doc] = await db.select().from(asnDocuments).where(eq(asnDocuments.id, id));
+    return doc || undefined;
+  }
+
+  async updateAsnDocumentStatus(id: string, status: string): Promise<void> {
+    await db
+      .update(asnDocuments)
+      .set({ status: status as any })
+      .where(eq(asnDocuments.id, id));
   }
 }
 
