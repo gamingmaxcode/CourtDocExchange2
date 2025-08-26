@@ -374,8 +374,8 @@ export default function Dashboard() {
         </main>
       </div>
 
-      {/* Floating Chat Widget */}
-      <FloatingChat />
+      {/* Floating Chat Widget - Disabled temporarily */}
+      {/* <FloatingChat /> */}
     </div>
   );
 }

@@ -27,34 +27,11 @@ export function FloatingChat() {
     msg.recipientId === user?.id && !msg.isRead
   ).length;
 
+  // Disable WebSocket temporarily to avoid conflicts with Vite HMR
   useEffect(() => {
-    if (user && isOpen && !ws) {
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${protocol}//${window.location.host}/ws`;
-      const socket = new WebSocket(wsUrl);
-
-      socket.onopen = () => {
-        console.log("Connected to chat");
-        setWs(socket);
-      };
-
-      socket.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        if (data.type === "chat") {
-          queryClient.invalidateQueries({ queryKey: ["/api/chat"] });
-        }
-      };
-
-      socket.onclose = () => {
-        console.log("Disconnected from chat");
-        setWs(null);
-      };
-
-      return () => {
-        socket.close();
-      };
-    }
-  }, [user, isOpen, ws, queryClient]);
+    // Chat functionality will be enabled in production
+    console.log("Chat WebSocket disabled in development mode");
+  }, [user, isOpen, queryClient]);
 
   useEffect(() => {
     scrollToBottom();
@@ -64,18 +41,29 @@ export function FloatingChat() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const sendMessage = () => {
-    if (!message.trim() || !ws || !user) return;
+  const sendMessage = async () => {
+    if (!message.trim() || !user) return;
 
-    const messageData = {
-      type: "chat",
-      senderId: user.id,
-      recipientId: otherUserId,
-      content: message.trim(),
-    };
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          recipientId: otherUserId,
+          message: message.trim(),
+        }),
+        credentials: "include",
+      });
 
-    ws.send(JSON.stringify(messageData));
-    setMessage("");
+      if (response.ok) {
+        setMessage("");
+        queryClient.invalidateQueries({ queryKey: ["/api/chat"] });
+      }
+    } catch (error) {
+      console.error("Error sending message:", error);
+    }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {

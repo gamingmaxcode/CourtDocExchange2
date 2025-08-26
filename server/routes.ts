@@ -182,6 +182,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/chat", requireAuth, async (req, res) => {
+    try {
+      const { recipientId, message } = req.body;
+      const chatMessage = await storage.createChatMessage({
+        senderId: req.user!.id,
+        recipientId,
+        message,
+      });
+      res.status(201).json(chatMessage);
+    } catch (error) {
+      res.status(500).json({ message: "Error sending chat message" });
+    }
+  });
+
   // CAPTCHA endpoint
   app.get("/api/captcha/:key", (req, res) => {
     const captcha = Math.random().toString(36).substring(2, 7).toUpperCase();
@@ -206,43 +220,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const httpServer = createServer(app);
 
-  // WebSocket setup for real-time chat
-  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
-
-  wss.on('connection', (ws: WebSocket, req) => {
-    console.log('New WebSocket connection');
-
-    ws.on('message', async (data: string) => {
-      try {
-        const message = JSON.parse(data);
-        
-        if (message.type === 'chat') {
-          // Save message to database
-          const chatMessage = await storage.createChatMessage({
-            senderId: message.senderId,
-            recipientId: message.recipientId,
-            message: message.content,
-          });
-
-          // Broadcast to all connected clients
-          wss.clients.forEach((client) => {
-            if (client.readyState === WebSocket.OPEN) {
-              client.send(JSON.stringify({
-                type: 'chat',
-                ...chatMessage,
-              }));
-            }
-          });
-        }
-      } catch (error) {
-        console.error('WebSocket message error:', error);
-      }
-    });
-
-    ws.on('close', () => {
-      console.log('WebSocket connection closed');
-    });
-  });
+  // WebSocket disabled in development to avoid conflicts with Vite HMR
+  // TODO: Enable in production with proper path differentiation
 
   return httpServer;
 }

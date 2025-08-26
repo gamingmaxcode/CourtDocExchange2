@@ -430,8 +430,8 @@ export default function Dokumen() {
         </main>
       </div>
 
-      {/* Floating Chat Widget */}
-      <FloatingChat />
+      {/* Floating Chat Widget - Disabled temporarily */}
+      {/* <FloatingChat /> */}
     </div>
   );
 }
