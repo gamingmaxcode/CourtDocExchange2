@@ -39,6 +39,7 @@ const izinCeraiSchema = z.object({
   tanggalLahir: z.string().min(1, "Tanggal lahir wajib diisi"),
   satuanKerja: z.string().min(1, "Satuan kerja wajib diisi"),
   jabatan: z.string().min(1, "Jabatan wajib diisi"),
+  tanggalBht: z.string().min(1, "Tanggal BHT wajib diisi"),
   pernyataanFile: z.any().optional(),
   slipGajiFile: z.any().optional(),
 });
@@ -69,6 +70,7 @@ export default function KirimSuratASN() {
       tanggalLahir: "",
       satuanKerja: "",
       jabatan: "",
+      tanggalBht: "",
     },
   });
 
@@ -118,6 +120,7 @@ export default function KirimSuratASN() {
       formData.append("tanggalLahir", data.tanggalLahir);
       formData.append("satuanKerja", data.satuanKerja);
       formData.append("jabatan", data.jabatan);
+      formData.append("tanggalBht", data.tanggalBht);
       formData.append("type", "izin_cerai");
       
       if (data.pernyataanFile && data.pernyataanFile[0]) {
@@ -385,6 +388,25 @@ export default function KirimSuratASN() {
                             <p className="text-sm text-destructive">{izinForm.formState.errors.jabatan.message}</p>
                           )}
                         </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="tanggalBht" className="flex items-center">
+                          <Calendar className="w-4 h-4 mr-2" />
+                          Tanggal Berkekuatan Hukum Tetap (BHT)
+                        </Label>
+                        <Input
+                          id="tanggalBht"
+                          type="date"
+                          {...izinForm.register("tanggalBht")}
+                          data-testid="input-tanggal-bht"
+                        />
+                        {izinForm.formState.errors.tanggalBht && (
+                          <p className="text-sm text-destructive">{izinForm.formState.errors.tanggalBht.message}</p>
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                          Tanggal saat putusan cerai berkekuatan hukum tetap
+                        </p>
                       </div>
 
                       <Separator />

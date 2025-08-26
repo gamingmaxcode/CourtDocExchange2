@@ -288,6 +288,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           tanggalLahir: req.body.tanggalLahir,
           satuanKerja: req.body.satuanKerja,
           jabatan: req.body.jabatan,
+          tanggalBht: req.body.tanggalBht,
           pernyataanFilePath: files?.pernyataanFile?.[0]?.path || null,
           slipGajiFilePath: files?.slipGajiFile?.[0]?.path || null,
         };

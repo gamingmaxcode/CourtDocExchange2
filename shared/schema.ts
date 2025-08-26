@@ -95,6 +95,7 @@ export const asnDocuments = pgTable("asn_documents", {
   tanggalLahir: text("tanggal_lahir"),
   satuanKerja: text("satuan_kerja"),
   jabatan: text("jabatan"),
+  tanggalBht: text("tanggal_bht"),
   
   // File paths
   filePath: text("file_path"),
