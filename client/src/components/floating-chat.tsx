@@ -16,7 +16,7 @@ export function FloatingChat() {
   const queryClient = useQueryClient();
 
   // Get the other user based on current user's role
-  const otherUserId = user?.role === "pa_tutuyan" ? "pemda-boltim-demo" : "pa-tutuyan-demo";
+  const otherUserId = user?.role === "pa_tutuyan" ? "pemda-demo" : "pa-tutuyan-demo";
 
   const { data: messages = [] } = useQuery<ChatMessage[]>({
     queryKey: ["/api/chat", otherUserId],
