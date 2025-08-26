@@ -98,13 +98,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log("Notification API called:", { body: req.body, user: req.user!.id });
       
-      const notificationData = insertNotificationSchema.parse(req.body);
-      console.log("Parsed notification data:", notificationData);
-      
-      const notification = await storage.createNotification({
-        ...notificationData,
+      const notificationData = insertNotificationSchema.parse({
+        ...req.body,
         senderId: req.user!.id,
       });
+      console.log("Parsed notification data:", notificationData);
+      
+      const notification = await storage.createNotification(notificationData);
       
       console.log("Notification created:", notification);
       res.status(201).json(notification);
