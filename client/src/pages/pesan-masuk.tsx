@@ -2,9 +2,11 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Inbox, Eye, Trash2, FileText } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Separator } from "@/components/ui/separator";
+import { Inbox, Eye, Trash2, FileText, Download, Scale, User, Users } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Notification } from "@shared/schema";
+import { Notification, Document } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { FloatingChat } from "@/components/floating-chat";
 
@@ -15,6 +17,10 @@ export default function PesanMasuk() {
 
   const { data: notifications = [], isLoading } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
+  });
+
+  const { data: documents = [] } = useQuery<Document[]>({
+    queryKey: ["/api/documents"],
   });
 
   const markAsReadMutation = useMutation({
@@ -41,6 +47,11 @@ export default function PesanMasuk() {
       });
     },
   });
+
+  const getDocumentByNotification = (notification: Notification) => {
+    if (!notification.documentId) return null;
+    return documents.find(doc => doc.id === notification.documentId);
+  };
 
   const getNotificationTypeColor = (type: string) => {
     switch (type) {
@@ -169,14 +180,148 @@ export default function PesanMasuk() {
                             </Button>
                           )}
                           {notification.documentId && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              data-testid={`button-view-document-${notification.id}`}
-                            >
-                              <FileText className="w-4 h-4 mr-1" />
-                              Lihat Dokumen
-                            </Button>
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  data-testid={`button-view-document-${notification.id}`}
+                                >
+                                  <FileText className="w-4 h-4 mr-1" />
+                                  Lihat Dokumen
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+                                <DialogHeader>
+                                  <DialogTitle className="flex items-center">
+                                    <Scale className="w-5 h-5 mr-2" />
+                                    Detail Putusan Pengadilan
+                                  </DialogTitle>
+                                </DialogHeader>
+                                
+                                {(() => {
+                                  const doc = getDocumentByNotification(notification);
+                                  if (!doc) return <div>Dokumen tidak ditemukan</div>;
+                                  
+                                  return (
+                                    <div className="space-y-4">
+                                      {/* Header Info */}
+                                      <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                          <p className="text-sm font-medium text-muted-foreground">Nomor Perkara</p>
+                                          <p className="font-medium">{doc.caseNumber}</p>
+                                        </div>
+                                        <div>
+                                          <p className="text-sm font-medium text-muted-foreground">Klasifikasi Perkara</p>
+                                          <Badge variant="outline">
+                                            {doc.caseClassification === "cerai_talak" && "Cerai Talak"}
+                                            {doc.caseClassification === "cerai_gugat" && "Cerai Gugat"}
+                                            {doc.caseClassification === "dispensasi_kawin" && "Dispensasi Kawin"}
+                                            {doc.caseClassification === "itsbat_nikah" && "Itsbat Nikah"}
+                                          </Badge>
+                                        </div>
+                                      </div>
+
+                                      <Separator />
+
+                                      {/* Para Pihak */}
+                                      <div>
+                                        <h4 className="font-medium mb-2 flex items-center">
+                                          <User className="w-4 h-4 mr-2" />
+                                          Para Pihak
+                                        </h4>
+                                        <div className="grid grid-cols-2 gap-4">
+                                          <div className="space-y-1">
+                                            <p className="text-sm font-medium text-muted-foreground">Pemohon/Penggugat</p>
+                                            <p>{doc.plaintiff}</p>
+                                          </div>
+                                          <div className="space-y-1">
+                                            <p className="text-sm font-medium text-muted-foreground">Termohon/Tergugat</p>
+                                            <p>{doc.defendant}</p>
+                                          </div>
+                                        </div>
+                                      </div>
+
+                                      <Separator />
+
+                                      {/* ASN Terlibat */}
+                                      <div>
+                                        <h4 className="font-medium mb-2 flex items-center">
+                                          <Users className="w-4 h-4 mr-2" />
+                                          ASN yang Terlibat ({doc.involvedASN.length})
+                                        </h4>
+                                        {doc.involvedASN.length > 0 ? (
+                                          <div className="space-y-1">
+                                            {doc.involvedASN.map((asn, index) => (
+                                              <div key={index} className="flex items-center p-2 bg-muted rounded">
+                                                <User className="w-4 h-4 mr-2 text-muted-foreground" />
+                                                <span>{asn}</span>
+                                              </div>
+                                            ))}
+                                          </div>
+                                        ) : (
+                                          <p className="text-sm text-muted-foreground">Tidak ada ASN yang terlibat</p>
+                                        )}
+                                      </div>
+
+                                      <Separator />
+
+                                      {/* Amar Putusan */}
+                                      {doc.verdict && (
+                                        <>
+                                          <div>
+                                            <h4 className="font-medium mb-2 flex items-center">
+                                              <Scale className="w-4 h-4 mr-2" />
+                                              Amar Putusan
+                                            </h4>
+                                            <div className="p-3 bg-muted rounded-lg">
+                                              <p className="whitespace-pre-wrap">{doc.verdict}</p>
+                                            </div>
+                                          </div>
+                                          <Separator />
+                                        </>
+                                      )}
+
+                                      {/* File Info */}
+                                      <div>
+                                        <h4 className="font-medium mb-2 flex items-center">
+                                          <FileText className="w-4 h-4 mr-2" />
+                                          Informasi File
+                                        </h4>
+                                        <div className="grid grid-cols-2 gap-4 text-sm">
+                                          <div>
+                                            <p className="font-medium text-muted-foreground">Nama File</p>
+                                            <p>{doc.fileName}</p>
+                                          </div>
+                                          <div>
+                                            <p className="font-medium text-muted-foreground">Status</p>
+                                            <Badge variant="outline">
+                                              {doc.status === "pending" && "Menunggu"}
+                                              {doc.status === "sent" && "Terkirim"}
+                                              {doc.status === "received" && "Diterima"}
+                                              {doc.status === "processed" && "Diproses"}
+                                            </Badge>
+                                          </div>
+                                        </div>
+                                      </div>
+
+                                      <Separator />
+
+                                      {/* Actions */}
+                                      <div className="flex justify-end space-x-2">
+                                        <Button 
+                                          variant="outline" 
+                                          onClick={() => window.open(`/api/documents/${doc.id}/download`, '_blank')}
+                                        >
+                                          <Download className="w-4 h-4 mr-2" />
+                                          Unduh File
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+                              </DialogContent>
+                            </Dialog>
                           )}
                         </div>
                       </div>
