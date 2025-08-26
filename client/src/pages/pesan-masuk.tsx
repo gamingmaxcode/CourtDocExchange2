@@ -58,20 +58,29 @@ export default function PesanMasuk() {
       notification.title.includes('Surat Keterangan ASN') || 
       notification.title.includes('Permohonan Izin Cerai ASN')
     )) {
+      // Debug log
+      console.log('ASN notification found:', notification.title);
+      console.log('ASN documents:', asnDocuments.length);
+      
       // Cari dokumen ASN dengan waktu yang paling dekat
       const sortedAsnDocs = asnDocuments
         .filter(doc => {
           const docTime = new Date(doc.createdAt).getTime();
           const notifTime = new Date(notification.createdAt).getTime();
+          const timeDiff = Math.abs(docTime - notifTime);
+          console.log('Time diff for doc', doc.id, ':', timeDiff, 'ms');
           // Toleransi 5 menit
-          return Math.abs(docTime - notifTime) < 5 * 60 * 1000;
+          return timeDiff < 5 * 60 * 1000;
         })
         .sort((a, b) => 
           Math.abs(new Date(a.createdAt).getTime() - new Date(notification.createdAt).getTime()) -
           Math.abs(new Date(b.createdAt).getTime() - new Date(notification.createdAt).getTime())
         );
       
+      console.log('Filtered ASN docs:', sortedAsnDocs.length);
+      
       if (sortedAsnDocs.length > 0) {
+        console.log('Found matching ASN doc:', sortedAsnDocs[0].id);
         return { type: 'asn', data: sortedAsnDocs[0] };
       }
     }
@@ -190,7 +199,7 @@ export default function PesanMasuk() {
                             <p className="text-xs text-muted-foreground">
                               {new Date(notification.createdAt).toLocaleString("id-ID")}
                             </p>
-                            {notification.documentId && (
+                            {(notification.documentId || getDocumentByNotification(notification)) && (
                               <div className="flex items-center text-xs text-primary">
                                 <FileText className="w-3 h-3 mr-1" />
                                 Dokumen terlampir
@@ -211,7 +220,7 @@ export default function PesanMasuk() {
                               Tandai Dibaca
                             </Button>
                           )}
-                          {notification.documentId && (
+                          {(notification.documentId || getDocumentByNotification(notification)) && (
                             <Dialog>
                               <DialogTrigger asChild>
                                 <Button
