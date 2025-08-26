@@ -30,7 +30,7 @@ export default function KirimPemberitahuan() {
     defaultValues: {
       title: "",
       content: "",
-      recipientId: "pemda-user-id", // This should be dynamic in real implementation
+      recipientId: "pemda-demo", // This should be dynamic in real implementation
     },
   });
 
