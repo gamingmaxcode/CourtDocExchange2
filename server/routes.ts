@@ -182,17 +182,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // CAPTCHA endpoint (simplified)
-  app.get("/api/captcha", (req, res) => {
+  // CAPTCHA endpoint
+  app.get("/api/captcha/:key", (req, res) => {
     const captcha = Math.random().toString(36).substring(2, 7).toUpperCase();
-    req.session.captcha = captcha;
+    // Store captcha with the key for validation
+    if (!req.session.captchaData) {
+      req.session.captchaData = {};
+    }
+    req.session.captchaData[req.params.key] = captcha;
     res.json({ captcha });
   });
 
   app.post("/api/verify-captcha", (req, res) => {
-    const { captcha } = req.body;
-    if (req.session.captcha && req.session.captcha.toLowerCase() === captcha.toLowerCase()) {
-      delete req.session.captcha;
+    const { captcha, key } = req.body;
+    const sessionCaptcha = req.session.captchaData?.[key];
+    if (sessionCaptcha && sessionCaptcha.toLowerCase() === captcha.toLowerCase()) {
+      delete req.session.captchaData[key];
       res.json({ valid: true });
     } else {
       res.json({ valid: false });

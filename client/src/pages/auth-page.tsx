@@ -6,13 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Scale, Landmark, RefreshCw } from "lucide-react";
+import { Scale, Landmark, RefreshCw, ArrowLeft } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { CaptchaComponent } from "@/components/captcha";
 import { LogoSection } from "@/components/logo-section";
+import { useToast } from "@/hooks/use-toast";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Username wajib diisi"),
@@ -23,16 +23,21 @@ const loginSchema = z.object({
   captcha: z.string().min(1, "Kode keamanan wajib diisi"),
 });
 
-const registerSchema = loginSchema.extend({
-  fullName: z.string().min(1, "Nama lengkap wajib diisi"),
+const forgotPasswordSchema = z.object({
+  username: z.string().min(1, "Username wajib diisi"),
+  role: z.enum(["admin", "pa_tutuyan", "pemda_boltim"], {
+    required_error: "Jenis pengguna wajib dipilih",
+  }),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
-type RegisterForm = z.infer<typeof registerSchema>;
+type ForgotPasswordForm = z.infer<typeof forgotPasswordSchema>;
 
 export default function AuthPage() {
-  const { user, loginMutation, registerMutation } = useAuth();
-  const [activeTab, setActiveTab] = useState("login");
+  const { user, loginMutation } = useAuth();
+  const [currentView, setCurrentView] = useState<"login" | "forgot-password">("login");
+  const [captchaKey, setCaptchaKey] = useState(0);
+  const { toast } = useToast();
 
   const loginForm = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -44,14 +49,11 @@ export default function AuthPage() {
     },
   });
 
-  const registerForm = useForm<RegisterForm>({
-    resolver: zodResolver(registerSchema),
+  const forgotPasswordForm = useForm<ForgotPasswordForm>({
+    resolver: zodResolver(forgotPasswordSchema),
     defaultValues: {
       username: "",
-      password: "",
-      fullName: "",
       role: undefined,
-      captcha: "",
     },
   });
 
@@ -63,16 +65,18 @@ export default function AuthPage() {
     loginMutation.mutate({
       username: data.username,
       password: data.password,
+      captcha: data.captcha,
+      captchaKey: captchaKey,
     });
   };
 
-  const handleRegister = (data: RegisterForm) => {
-    registerMutation.mutate({
-      username: data.username,
-      password: data.password,
-      fullName: data.fullName,
-      role: data.role,
+  const handleForgotPassword = (data: ForgotPasswordForm) => {
+    // Simulate forgot password functionality
+    toast({
+      title: "Reset Password",
+      description: `Instruksi reset password telah dikirim ke administrator untuk akun ${data.username} (${data.role}).`,
     });
+    setCurrentView("login");
   };
 
   return (
@@ -93,13 +97,8 @@ export default function AuthPage() {
           </CardHeader>
 
           <CardContent>
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">Masuk</TabsTrigger>
-                <TabsTrigger value="register">Daftar</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="login">
+            {currentView === "login" && (
+              <div className="space-y-4">
                 <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
                   <div>
                     <Label htmlFor="role">Jenis Pengguna</Label>
@@ -158,6 +157,7 @@ export default function AuthPage() {
                     value={loginForm.watch("captcha")}
                     onChange={(value) => loginForm.setValue("captcha", value)}
                     error={loginForm.formState.errors.captcha?.message}
+                    captchaKey={captchaKey}
                   />
 
                   <Button
@@ -169,32 +169,65 @@ export default function AuthPage() {
                     {loginMutation.isPending ? "Memproses..." : "Masuk"}
                   </Button>
                 </form>
-              </TabsContent>
 
-              <TabsContent value="register">
-                <form onSubmit={registerForm.handleSubmit(handleRegister)} className="space-y-4">
-                  <div>
-                    <Label htmlFor="fullName">Nama Lengkap</Label>
-                    <Input
-                      id="fullName"
-                      data-testid="input-fullname"
-                      {...registerForm.register("fullName")}
-                      placeholder="Masukkan nama lengkap"
-                    />
-                    {registerForm.formState.errors.fullName && (
-                      <p className="text-sm text-destructive mt-1">
-                        {registerForm.formState.errors.fullName.message}
-                      </p>
-                    )}
+                <div className="text-center pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView("forgot-password")}
+                    className="text-sm text-primary hover:underline"
+                    data-testid="link-forgot-password"
+                  >
+                    Lupa Password?
+                  </button>
+                </div>
+
+                <div className="mt-6 p-4 bg-muted rounded-lg">
+                  <h3 className="font-medium text-sm mb-3 text-center">Akun Demo untuk Testing:</h3>
+                  <div className="space-y-2 text-xs">
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="font-medium">Admin:</div>
+                      <div>admin</div>
+                      <div>admin123</div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="font-medium">PA Tutuyan:</div>
+                      <div>patutuyan</div>
+                      <div>pa123</div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="font-medium">Pemda:</div>
+                      <div>pemda</div>
+                      <div>pemda123</div>
+                    </div>
                   </div>
+                </div>
+              </div>
+            )}
 
+            {currentView === "forgot-password" && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 mb-4">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setCurrentView("login")}
+                    data-testid="button-back-to-login"
+                  >
+                    <ArrowLeft className="w-4 h-4 mr-1" />
+                    Kembali
+                  </Button>
+                  <h3 className="text-lg font-semibold">Lupa Password</h3>
+                </div>
+                
+                <form onSubmit={forgotPasswordForm.handleSubmit(handleForgotPassword)} className="space-y-4">
                   <div>
-                    <Label htmlFor="registerRole">Jenis Pengguna</Label>
+                    <Label htmlFor="forgotRole">Jenis Pengguna</Label>
                     <Select 
-                      value={registerForm.watch("role")} 
-                      onValueChange={(value) => registerForm.setValue("role", value as any)}
+                      value={forgotPasswordForm.watch("role")} 
+                      onValueChange={(value) => forgotPasswordForm.setValue("role", value as any)}
                     >
-                      <SelectTrigger data-testid="select-register-role">
+                      <SelectTrigger data-testid="select-forgot-role">
                         <SelectValue placeholder="Pilih Jenis Pengguna" />
                       </SelectTrigger>
                       <SelectContent>
@@ -203,61 +236,45 @@ export default function AuthPage() {
                         <SelectItem value="pemda_boltim">Petugas Pemda Boltim</SelectItem>
                       </SelectContent>
                     </Select>
-                    {registerForm.formState.errors.role && (
+                    {forgotPasswordForm.formState.errors.role && (
                       <p className="text-sm text-destructive mt-1">
-                        {registerForm.formState.errors.role.message}
+                        {forgotPasswordForm.formState.errors.role.message}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <Label htmlFor="registerUsername">Username</Label>
+                    <Label htmlFor="forgotUsername">Username</Label>
                     <Input
-                      id="registerUsername"
-                      data-testid="input-register-username"
-                      {...registerForm.register("username")}
-                      placeholder="Masukkan username"
+                      id="forgotUsername"
+                      data-testid="input-forgot-username"
+                      {...forgotPasswordForm.register("username")}
+                      placeholder="Masukkan username Anda"
                     />
-                    {registerForm.formState.errors.username && (
+                    {forgotPasswordForm.formState.errors.username && (
                       <p className="text-sm text-destructive mt-1">
-                        {registerForm.formState.errors.username.message}
+                        {forgotPasswordForm.formState.errors.username.message}
                       </p>
                     )}
                   </div>
-
-                  <div>
-                    <Label htmlFor="registerPassword">Password</Label>
-                    <Input
-                      id="registerPassword"
-                      data-testid="input-register-password"
-                      type="password"
-                      {...registerForm.register("password")}
-                      placeholder="Masukkan password"
-                    />
-                    {registerForm.formState.errors.password && (
-                      <p className="text-sm text-destructive mt-1">
-                        {registerForm.formState.errors.password.message}
-                      </p>
-                    )}
-                  </div>
-
-                  <CaptchaComponent
-                    value={registerForm.watch("captcha")}
-                    onChange={(value) => registerForm.setValue("captcha", value)}
-                    error={registerForm.formState.errors.captcha?.message}
-                  />
 
                   <Button
                     type="submit"
                     className="w-full"
-                    data-testid="button-register"
-                    disabled={registerMutation.isPending}
+                    data-testid="button-forgot-password"
                   >
-                    {registerMutation.isPending ? "Memproses..." : "Daftar"}
+                    Kirim Permintaan Reset
                   </Button>
                 </form>
-              </TabsContent>
-            </Tabs>
+
+                <div className="p-4 bg-blue-50 rounded-lg text-sm">
+                  <p className="text-blue-800">
+                    Permintaan reset password akan dikirim ke administrator sistem. 
+                    Silakan hubungi administrator untuk mendapatkan password baru.
+                  </p>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 

@@ -9,20 +9,14 @@ interface CaptchaComponentProps {
   value: string;
   onChange: (value: string) => void;
   error?: string;
+  captchaKey: number;
 }
 
-export function CaptchaComponent({ value, onChange, error }: CaptchaComponentProps) {
-  const [captchaKey, setCaptchaKey] = useState(0);
-
+export function CaptchaComponent({ value, onChange, error, captchaKey }: CaptchaComponentProps) {
   const { data: captchaData } = useQuery({
-    queryKey: ["/api/captcha", captchaKey],
+    queryKey: [`/api/captcha/${captchaKey}`],
     refetchOnWindowFocus: false,
   });
-
-  const refreshCaptcha = () => {
-    setCaptchaKey(prev => prev + 1);
-    onChange("");
-  };
 
   return (
     <div>
@@ -36,7 +30,7 @@ export function CaptchaComponent({ value, onChange, error }: CaptchaComponentPro
         <Button 
           type="button" 
           variant="outline"
-          onClick={refreshCaptcha}
+          onClick={() => window.location.reload()}
           data-testid="button-refresh-captcha"
         >
           <RefreshCw className="w-4 h-4" />
