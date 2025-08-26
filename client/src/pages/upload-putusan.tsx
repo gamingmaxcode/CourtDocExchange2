@@ -12,6 +12,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { FloatingChat } from "@/components/floating-chat";
 
 const uploadSchema = z.object({
   caseClassification: z.enum(["cerai_talak", "cerai_gugat", "dispensasi_kawin", "itsbat_nikah"]),
@@ -337,6 +338,9 @@ export default function UploadPutusan() {
           </form>
         </CardContent>
       </Card>
+      
+      {/* Floating Chat Widget */}
+      <FloatingChat />
     </div>
   );
 }

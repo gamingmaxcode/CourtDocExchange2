@@ -60,7 +60,8 @@ export default function Dashboard() {
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string | null) => {
+    if (!status) return "bg-gray-100 text-gray-800";
     switch (status) {
       case "sent":
         return "bg-green-100 text-green-800";
@@ -73,7 +74,8 @@ export default function Dashboard() {
     }
   };
 
-  const getStatusText = (status: string) => {
+  const getStatusText = (status: string | null) => {
+    if (!status) return "Unknown";
     switch (status) {
       case "sent":
         return "Terkirim";
@@ -374,8 +376,8 @@ export default function Dashboard() {
         </main>
       </div>
 
-      {/* Floating Chat Widget - Disabled temporarily */}
-      {/* <FloatingChat /> */}
+      {/* Floating Chat Widget */}
+      <FloatingChat />
     </div>
   );
 }

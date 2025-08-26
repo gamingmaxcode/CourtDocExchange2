@@ -50,7 +50,8 @@ export default function Dokumen() {
 
   const unreadNotifications = notifications.filter(n => !n.isRead);
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string | null) => {
+    if (!status) return "bg-gray-100 text-gray-800";
     switch (status) {
       case "pending":
         return "bg-yellow-100 text-yellow-800";
@@ -65,7 +66,8 @@ export default function Dokumen() {
     }
   };
 
-  const getStatusText = (status: string) => {
+  const getStatusText = (status: string | null) => {
+    if (!status) return "Unknown";
     switch (status) {
       case "pending":
         return "Menunggu";
@@ -430,8 +432,8 @@ export default function Dokumen() {
         </main>
       </div>
 
-      {/* Floating Chat Widget - Disabled temporarily */}
-      {/* <FloatingChat /> */}
+      {/* Floating Chat Widget */}
+      <FloatingChat />
     </div>
   );
 }

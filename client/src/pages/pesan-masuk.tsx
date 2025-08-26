@@ -6,6 +6,7 @@ import { Inbox, Eye, Trash2, FileText } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Notification } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { FloatingChat } from "@/components/floating-chat";
 
 export default function PesanMasuk() {
   const { user } = useAuth();
@@ -187,6 +188,9 @@ export default function PesanMasuk() {
           </CardContent>
         </Card>
       </div>
+      
+      {/* Floating Chat Widget */}
+      <FloatingChat />
     </div>
   );
 }

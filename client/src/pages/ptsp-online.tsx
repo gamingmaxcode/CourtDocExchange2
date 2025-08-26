@@ -13,6 +13,7 @@ import { z } from "zod";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { PtspMeeting } from "@shared/schema";
+import { FloatingChat } from "@/components/floating-chat";
 
 const meetingSchema = z.object({
   title: z.string().min(1, "Judul pertemuan wajib diisi"),
@@ -320,6 +321,9 @@ export default function PtspOnline() {
           </CardContent>
         </Card>
       </div>
+      
+      {/* Floating Chat Widget */}
+      <FloatingChat />
     </div>
   );
 }

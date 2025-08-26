@@ -10,6 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { FloatingChat } from "@/components/floating-chat";
 
 const notificationSchema = z.object({
   title: z.string().min(1, "Judul pemberitahuan wajib diisi"),
@@ -200,6 +201,9 @@ export default function KirimPemberitahuan() {
           </CardContent>
         </Card>
       </div>
+      
+      {/* Floating Chat Widget */}
+      <FloatingChat />
     </div>
   );
 }
