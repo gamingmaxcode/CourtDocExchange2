@@ -44,14 +44,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const documentData = insertDocumentSchema.parse({
         ...req.body,
         involvedASN: JSON.parse(req.body.involvedASN || '[]'),
+        fileName: req.file.originalname,
+        filePath: req.file.path,
+        fileType: req.file.mimetype,
       });
 
       const document = await storage.createDocument({
         ...documentData,
         uploaderId: req.user!.id,
-        fileName: req.file.originalname,
-        filePath: req.file.path,
-        fileType: req.file.mimetype,
       });
 
       // Create notification for Pemda officers
@@ -60,7 +60,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // This is simplified - in real implementation, you might have specific targeting
         await storage.createNotification({
           senderId: req.user!.id,
-          recipientId: 'pemda-user-id', // This should be dynamic
+          recipientId: 'pemda-demo', // This should be dynamic
           type: 'document',
           title: 'Putusan Baru Diterima',
           content: `Putusan untuk perkara ${document.caseNumber} telah dikirim`,
