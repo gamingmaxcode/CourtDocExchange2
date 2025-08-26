@@ -1,0 +1,342 @@
+import { useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Upload, Plus, Trash2, NotebookPen } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+
+const uploadSchema = z.object({
+  caseClassification: z.enum(["cerai_talak", "cerai_gugat", "dispensasi_kawin", "itsbat_nikah"]),
+  caseNumber: z.string().min(1, "Nomor perkara wajib diisi"),
+  plaintiff: z.string().min(1, "Nama penggugat wajib diisi"),
+  defendant: z.string().min(1, "Nama tergugat wajib diisi"),
+  verdict: z.string().optional(),
+});
+
+type UploadForm = z.infer<typeof uploadSchema>;
+
+export default function UploadPutusan() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [asnList, setAsnList] = useState<string[]>([""]);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  const form = useForm<UploadForm>({
+    resolver: zodResolver(uploadSchema),
+    defaultValues: {
+      caseNumber: "",
+      plaintiff: "",
+      defendant: "",
+      verdict: "",
+    },
+  });
+
+  const uploadMutation = useMutation({
+    mutationFn: async (data: UploadForm & { file: File; involvedASN: string[] }) => {
+      const formData = new FormData();
+      formData.append("file", data.file);
+      formData.append("caseClassification", data.caseClassification);
+      formData.append("caseNumber", data.caseNumber);
+      formData.append("plaintiff", data.plaintiff);
+      formData.append("defendant", data.defendant);
+      formData.append("verdict", data.verdict || "");
+      formData.append("involvedASN", JSON.stringify(data.involvedASN.filter(asn => asn.trim())));
+
+      const response = await fetch("/api/documents", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error("Upload failed");
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Upload berhasil",
+        description: "Putusan telah berhasil dikirim",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+      form.reset();
+      setAsnList([""]);
+      setSelectedFile(null);
+    },
+    onError: () => {
+      toast({
+        title: "Upload gagal",
+        description: "Terjadi kesalahan saat mengupload putusan",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = (data: UploadForm) => {
+    if (!selectedFile) {
+      toast({
+        title: "File diperlukan",
+        description: "Silakan pilih file putusan terlebih dahulu",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    uploadMutation.mutate({
+      ...data,
+      file: selectedFile,
+      involvedASN: asnList,
+    });
+  };
+
+  const addAsnField = () => {
+    setAsnList([...asnList, ""]);
+  };
+
+  const removeAsnField = (index: number) => {
+    const newList = asnList.filter((_, i) => i !== index);
+    setAsnList(newList.length > 0 ? newList : [""]);
+  };
+
+  const updateAsnField = (index: number, value: string) => {
+    const newList = [...asnList];
+    newList[index] = value;
+    setAsnList(newList);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const allowedTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+      if (allowedTypes.includes(file.type)) {
+        setSelectedFile(file);
+      } else {
+        toast({
+          title: "Format file tidak didukung",
+          description: "Hanya file PDF dan DOCX yang diperbolehkan",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
+  if (user?.role !== "pa_tutuyan") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="w-full max-w-md">
+          <CardContent className="pt-6">
+            <div className="text-center">
+              <h2 className="text-lg font-semibold text-destructive mb-2">Akses Ditolak</h2>
+              <p className="text-sm text-muted-foreground">
+                Fitur ini hanya tersedia untuk Petugas PA Tutuyan
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background p-6">
+      <Card className="max-w-4xl mx-auto">
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Upload className="w-5 h-5 mr-2" />
+            Upload/Kirim Putusan
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Left Column */}
+            <div className="space-y-4">
+              {/* Klasifikasi Perkara */}
+              <div>
+                <Label htmlFor="caseClassification">Klasifikasi Perkara</Label>
+                <Select 
+                  value={form.watch("caseClassification")} 
+                  onValueChange={(value) => form.setValue("caseClassification", value as any)}
+                >
+                  <SelectTrigger data-testid="select-case-classification">
+                    <SelectValue placeholder="Pilih Klasifikasi" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cerai_talak">Cerai Talak</SelectItem>
+                    <SelectItem value="cerai_gugat">Cerai Gugat</SelectItem>
+                    <SelectItem value="dispensasi_kawin">Dispensasi Kawin</SelectItem>
+                    <SelectItem value="itsbat_nikah">Itsbat Nikah</SelectItem>
+                  </SelectContent>
+                </Select>
+                {form.formState.errors.caseClassification && (
+                  <p className="text-sm text-destructive mt-1">
+                    {form.formState.errors.caseClassification.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Nomor Perkara */}
+              <div>
+                <Label htmlFor="caseNumber">Nomor Perkara</Label>
+                <Input
+                  id="caseNumber"
+                  data-testid="input-case-number"
+                  {...form.register("caseNumber")}
+                  placeholder="Contoh: 123/Pdt.G/2024/PA.Ttn"
+                />
+                {form.formState.errors.caseNumber && (
+                  <p className="text-sm text-destructive mt-1">
+                    {form.formState.errors.caseNumber.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Nama Penggugat */}
+              <div>
+                <Label htmlFor="plaintiff">Nama Penggugat</Label>
+                <Input
+                  id="plaintiff"
+                  data-testid="input-plaintiff"
+                  {...form.register("plaintiff")}
+                  placeholder="Nama lengkap penggugat"
+                />
+                {form.formState.errors.plaintiff && (
+                  <p className="text-sm text-destructive mt-1">
+                    {form.formState.errors.plaintiff.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Nama Tergugat */}
+              <div>
+                <Label htmlFor="defendant">Nama Tergugat</Label>
+                <Input
+                  id="defendant"
+                  data-testid="input-defendant"
+                  {...form.register("defendant")}
+                  placeholder="Nama lengkap tergugat"
+                />
+                {form.formState.errors.defendant && (
+                  <p className="text-sm text-destructive mt-1">
+                    {form.formState.errors.defendant.message}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Right Column */}
+            <div className="space-y-4">
+              {/* File Upload */}
+              <div>
+                <Label htmlFor="file">File Putusan/Penetapan</Label>
+                <div className="border-2 border-dashed border-border rounded-md p-6 text-center">
+                  <Upload className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground mb-2">
+                    {selectedFile ? selectedFile.name : "Drag & drop file atau klik untuk memilih"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Format: PDF, DOCX (Max: 10MB)</p>
+                  <input
+                    type="file"
+                    id="file"
+                    className="hidden"
+                    accept=".pdf,.docx"
+                    onChange={handleFileChange}
+                    data-testid="input-file"
+                  />
+                  <Button
+                    type="button"
+                    onClick={() => document.getElementById("file")?.click()}
+                    className="mt-3"
+                    data-testid="button-select-file"
+                  >
+                    Pilih File
+                  </Button>
+                </div>
+              </div>
+
+              {/* ASN Terlibat */}
+              <div>
+                <Label>ASN yang Terlibat</Label>
+                <div className="space-y-2">
+                  {asnList.map((asn, index) => (
+                    <div key={index} className="flex space-x-2">
+                      <Input
+                        value={asn}
+                        onChange={(e) => updateAsnField(index, e.target.value)}
+                        placeholder="Nama ASN"
+                        data-testid={`input-asn-${index}`}
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => removeAsnField(index)}
+                        disabled={asnList.length === 1}
+                        data-testid={`button-remove-asn-${index}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={addAsnField}
+                  className="mt-2"
+                  data-testid="button-add-asn"
+                >
+                  <Plus className="w-4 h-4 mr-1" />
+                  Tambah ASN
+                </Button>
+              </div>
+
+              {/* Amar Putusan */}
+              <div>
+                <Label htmlFor="verdict">Amar Putusan</Label>
+                <Textarea
+                  id="verdict"
+                  data-testid="textarea-verdict"
+                  {...form.register("verdict")}
+                  placeholder="Ringkasan amar putusan..."
+                  className="h-24"
+                />
+              </div>
+            </div>
+
+            {/* Submit Button */}
+            <div className="lg:col-span-2 flex justify-end space-x-3">
+              <Button type="button" variant="outline" data-testid="button-cancel">
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                disabled={uploadMutation.isPending}
+                data-testid="button-submit"
+              >
+                {uploadMutation.isPending ? (
+                  "Mengirim..."
+                ) : (
+                  <>
+                    <NotebookPen className="w-4 h-4 mr-2" />
+                    Kirim Putusan
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
