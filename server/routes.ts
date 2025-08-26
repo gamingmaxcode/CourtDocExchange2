@@ -319,6 +319,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           type: "document",
           title: notifTitle,
           content: notifContent,
+          documentId: document.id,
         });
       }
 

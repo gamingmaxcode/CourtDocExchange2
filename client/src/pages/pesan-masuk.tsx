@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Separator } from "@/components/ui/separator";
 import { Inbox, Eye, Trash2, FileText, Download, Scale, User, Users } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Notification, Document } from "@shared/schema";
+import { Notification, Document, AsnDocument } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { FloatingChat } from "@/components/floating-chat";
 
@@ -21,6 +21,10 @@ export default function PesanMasuk() {
 
   const { data: documents = [] } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
+  });
+
+  const { data: asnDocuments = [] } = useQuery<AsnDocument[]>({
+    queryKey: ["/api/asn-documents"],
   });
 
   const markAsReadMutation = useMutation({
@@ -50,7 +54,15 @@ export default function PesanMasuk() {
 
   const getDocumentByNotification = (notification: Notification) => {
     if (!notification.documentId) return null;
-    return documents.find(doc => doc.id === notification.documentId);
+    // Cari di dokumen putusan biasa
+    const regularDoc = documents.find(doc => doc.id === notification.documentId);
+    if (regularDoc) return { type: 'regular', data: regularDoc };
+    
+    // Cari di dokumen ASN
+    const asnDoc = asnDocuments.find(doc => doc.id === notification.documentId);
+    if (asnDoc) return { type: 'asn', data: asnDoc };
+    
+    return null;
   };
 
   const getNotificationTypeColor = (type: string) => {
@@ -195,7 +207,7 @@ export default function PesanMasuk() {
                                 <DialogHeader>
                                   <DialogTitle className="flex items-center">
                                     <Scale className="w-5 h-5 mr-2" />
-                                    Detail Putusan Pengadilan
+                                    Detail Dokumen
                                   </DialogTitle>
                                 </DialogHeader>
                                 
@@ -203,21 +215,151 @@ export default function PesanMasuk() {
                                   const doc = getDocumentByNotification(notification);
                                   if (!doc) return <div>Dokumen tidak ditemukan</div>;
                                   
+                                  if (doc.type === 'asn') {
+                                    const asnDoc = doc.data as AsnDocument;
+                                    return (
+                                      <div className="space-y-4">
+                                        {/* Header Info */}
+                                        <div className="grid grid-cols-2 gap-4">
+                                          <div>
+                                            <p className="text-sm font-medium text-muted-foreground">Jenis Dokumen</p>
+                                            <Badge variant="outline">
+                                              {asnDoc.type === "surat_keterangan" ? "Surat Keterangan ASN" : "Izin Cerai ASN"}
+                                            </Badge>
+                                          </div>
+                                          <div>
+                                            <p className="text-sm font-medium text-muted-foreground">Status</p>
+                                            <Badge variant={asnDoc.status === 'pending' ? 'secondary' : 'default'}>
+                                              {asnDoc.status === 'pending' ? 'Menunggu' : asnDoc.status}
+                                            </Badge>
+                                          </div>
+                                        </div>
+
+                                        <Separator />
+
+                                        {asnDoc.type === 'surat_keterangan' ? (
+                                          /* Surat Keterangan ASN */
+                                          <div>
+                                            <h4 className="font-medium mb-2 flex items-center">
+                                              <User className="w-4 h-4 mr-2" />
+                                              Data ASN
+                                            </h4>
+                                            <div className="grid grid-cols-2 gap-4">
+                                              <div className="space-y-1">
+                                                <p className="text-sm font-medium text-muted-foreground">Nama ASN</p>
+                                                <p>{asnDoc.asnName}</p>
+                                              </div>
+                                              <div className="space-y-1">
+                                                <p className="text-sm font-medium text-muted-foreground">NIP ASN</p>
+                                                <p>{asnDoc.nipAsn}</p>
+                                              </div>
+                                            </div>
+                                            <div className="mt-2">
+                                              <p className="text-sm font-medium text-muted-foreground">Keterangan</p>
+                                              <p className="mt-1">{asnDoc.keterangan}</p>
+                                            </div>
+                                            {asnDoc.filePath && (
+                                              <div className="mt-4">
+                                                <p className="text-sm font-medium text-muted-foreground mb-2">File Dokumen</p>
+                                                <Button variant="outline" size="sm" asChild>
+                                                  <a href={`/${asnDoc.filePath}`} target="_blank" rel="noopener noreferrer">
+                                                    <Download className="w-4 h-4 mr-2" />
+                                                    Unduh Dokumen
+                                                  </a>
+                                                </Button>
+                                              </div>
+                                            )}
+                                          </div>
+                                        ) : (
+                                          /* Izin Cerai ASN */
+                                          <div>
+                                            <h4 className="font-medium mb-2 flex items-center">
+                                              <User className="w-4 h-4 mr-2" />
+                                              Data ASN
+                                            </h4>
+                                            <div className="grid grid-cols-2 gap-4">
+                                              <div className="space-y-1">
+                                                <p className="text-sm font-medium text-muted-foreground">Nama Lengkap</p>
+                                                <p>{asnDoc.namaLengkap}</p>
+                                              </div>
+                                              <div className="space-y-1">
+                                                <p className="text-sm font-medium text-muted-foreground">NIP</p>
+                                                <p>{asnDoc.nip}</p>
+                                              </div>
+                                              <div className="space-y-1">
+                                                <p className="text-sm font-medium text-muted-foreground">Tempat Lahir</p>
+                                                <p>{asnDoc.tempatLahir}</p>
+                                              </div>
+                                              <div className="space-y-1">
+                                                <p className="text-sm font-medium text-muted-foreground">Tanggal Lahir</p>
+                                                <p>{asnDoc.tanggalLahir}</p>
+                                              </div>
+                                              <div className="space-y-1">
+                                                <p className="text-sm font-medium text-muted-foreground">Satuan Kerja</p>
+                                                <p>{asnDoc.satuanKerja}</p>
+                                              </div>
+                                              <div className="space-y-1">
+                                                <p className="text-sm font-medium text-muted-foreground">Jabatan</p>
+                                                <p>{asnDoc.jabatan}</p>
+                                              </div>
+                                              <div className="space-y-1">
+                                                <p className="text-sm font-medium text-muted-foreground">Tanggal BHT</p>
+                                                <p>{asnDoc.tanggalBht}</p>
+                                              </div>
+                                            </div>
+                                            
+                                            <Separator className="my-4" />
+                                            
+                                            <div>
+                                              <h4 className="font-medium mb-2">Dokumen Pendukung</h4>
+                                              <div className="space-y-2">
+                                                {asnDoc.pernyataanFilePath && (
+                                                  <div className="flex items-center justify-between p-2 bg-muted rounded">
+                                                    <span className="text-sm">Surat Pernyataan Kesediaan</span>
+                                                    <Button variant="outline" size="sm" asChild>
+                                                      <a href={`/${asnDoc.pernyataanFilePath}`} target="_blank" rel="noopener noreferrer">
+                                                        <Download className="w-4 h-4 mr-1" />
+                                                        Unduh
+                                                      </a>
+                                                    </Button>
+                                                  </div>
+                                                )}
+                                                {asnDoc.slipGajiFilePath && (
+                                                  <div className="flex items-center justify-between p-2 bg-muted rounded">
+                                                    <span className="text-sm">Slip Gaji Terakhir</span>
+                                                    <Button variant="outline" size="sm" asChild>
+                                                      <a href={`/${asnDoc.slipGajiFilePath}`} target="_blank" rel="noopener noreferrer">
+                                                        <Download className="w-4 h-4 mr-1" />
+                                                        Unduh
+                                                      </a>
+                                                    </Button>
+                                                  </div>
+                                                )}
+                                              </div>
+                                            </div>
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  }
+                                  
+                                  // Regular document
+                                  const regularDoc = doc.data as Document;
                                   return (
                                     <div className="space-y-4">
                                       {/* Header Info */}
                                       <div className="grid grid-cols-2 gap-4">
                                         <div>
                                           <p className="text-sm font-medium text-muted-foreground">Nomor Perkara</p>
-                                          <p className="font-medium">{doc.caseNumber}</p>
+                                          <p className="font-medium">{regularDoc.caseNumber}</p>
                                         </div>
                                         <div>
                                           <p className="text-sm font-medium text-muted-foreground">Klasifikasi Perkara</p>
                                           <Badge variant="outline">
-                                            {doc.caseClassification === "cerai_talak" && "Cerai Talak"}
-                                            {doc.caseClassification === "cerai_gugat" && "Cerai Gugat"}
-                                            {doc.caseClassification === "dispensasi_kawin" && "Dispensasi Kawin"}
-                                            {doc.caseClassification === "itsbat_nikah" && "Itsbat Nikah"}
+                                            {regularDoc.caseClassification === "cerai_talak" && "Cerai Talak"}
+                                            {regularDoc.caseClassification === "cerai_gugat" && "Cerai Gugat"}
+                                            {regularDoc.caseClassification === "dispensasi_kawin" && "Dispensasi Kawin"}
+                                            {regularDoc.caseClassification === "itsbat_nikah" && "Itsbat Nikah"}
                                           </Badge>
                                         </div>
                                       </div>
