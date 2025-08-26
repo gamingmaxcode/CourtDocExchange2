@@ -319,7 +319,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           type: "document",
           title: notifTitle,
           content: notifContent,
-          documentId: document.id,
+          documentId: null, // Set null for ASN documents, we'll use content to identify
         });
       }
 

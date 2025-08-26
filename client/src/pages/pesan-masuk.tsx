@@ -53,14 +53,34 @@ export default function PesanMasuk() {
   });
 
   const getDocumentByNotification = (notification: Notification) => {
-    if (!notification.documentId) return null;
-    // Cari di dokumen putusan biasa
-    const regularDoc = documents.find(doc => doc.id === notification.documentId);
-    if (regularDoc) return { type: 'regular', data: regularDoc };
+    // Untuk notifikasi ASN, cari berdasarkan content dan waktu
+    if (notification.type === 'document' && (
+      notification.title.includes('Surat Keterangan ASN') || 
+      notification.title.includes('Permohonan Izin Cerai ASN')
+    )) {
+      // Cari dokumen ASN dengan waktu yang paling dekat
+      const sortedAsnDocs = asnDocuments
+        .filter(doc => {
+          const docTime = new Date(doc.createdAt).getTime();
+          const notifTime = new Date(notification.createdAt).getTime();
+          // Toleransi 5 menit
+          return Math.abs(docTime - notifTime) < 5 * 60 * 1000;
+        })
+        .sort((a, b) => 
+          Math.abs(new Date(a.createdAt).getTime() - new Date(notification.createdAt).getTime()) -
+          Math.abs(new Date(b.createdAt).getTime() - new Date(notification.createdAt).getTime())
+        );
+      
+      if (sortedAsnDocs.length > 0) {
+        return { type: 'asn', data: sortedAsnDocs[0] };
+      }
+    }
     
-    // Cari di dokumen ASN
-    const asnDoc = asnDocuments.find(doc => doc.id === notification.documentId);
-    if (asnDoc) return { type: 'asn', data: asnDoc };
+    // Untuk dokumen regular
+    if (notification.documentId) {
+      const regularDoc = documents.find(doc => doc.id === notification.documentId);
+      if (regularDoc) return { type: 'regular', data: regularDoc };
+    }
     
     return null;
   };
@@ -375,11 +395,11 @@ export default function PesanMasuk() {
                                         <div className="grid grid-cols-2 gap-4">
                                           <div className="space-y-1">
                                             <p className="text-sm font-medium text-muted-foreground">Pemohon/Penggugat</p>
-                                            <p>{doc.plaintiff}</p>
+                                            <p>{regularDoc.plaintiff}</p>
                                           </div>
                                           <div className="space-y-1">
                                             <p className="text-sm font-medium text-muted-foreground">Termohon/Tergugat</p>
-                                            <p>{doc.defendant}</p>
+                                            <p>{regularDoc.defendant}</p>
                                           </div>
                                         </div>
                                       </div>
@@ -390,11 +410,11 @@ export default function PesanMasuk() {
                                       <div>
                                         <h4 className="font-medium mb-2 flex items-center">
                                           <Users className="w-4 h-4 mr-2" />
-                                          ASN yang Terlibat ({doc.involvedASN.length})
+                                          ASN yang Terlibat ({regularDoc.involvedASN.length})
                                         </h4>
-                                        {doc.involvedASN.length > 0 ? (
+                                        {regularDoc.involvedASN.length > 0 ? (
                                           <div className="space-y-1">
-                                            {doc.involvedASN.map((asn, index) => (
+                                            {regularDoc.involvedASN.map((asn: string, index: number) => (
                                               <div key={index} className="flex items-center p-2 bg-muted rounded">
                                                 <User className="w-4 h-4 mr-2 text-muted-foreground" />
                                                 <span>{asn}</span>
