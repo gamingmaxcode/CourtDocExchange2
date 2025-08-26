@@ -16,7 +16,7 @@ export function FloatingChat() {
   const queryClient = useQueryClient();
 
   // Get the other user based on current user's role
-  const otherUserId = user?.role === "pa_tutuyan" ? "pemda-user-id" : "pa-user-id";
+  const otherUserId = user?.role === "pa_tutuyan" ? "pemda-boltim-demo" : "pa-tutuyan-demo";
 
   const { data: messages = [] } = useQuery<ChatMessage[]>({
     queryKey: ["/api/chat", otherUserId],
@@ -42,9 +42,13 @@ export function FloatingChat() {
   };
 
   const sendMessage = async () => {
-    if (!message.trim() || !user) return;
+    if (!message.trim() || !user || !otherUserId) {
+      console.log("Cannot send message:", { message: message.trim(), user: !!user, otherUserId });
+      return;
+    }
 
     try {
+      console.log("Sending message to:", otherUserId, "Message:", message.trim());
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: {
@@ -57,9 +61,15 @@ export function FloatingChat() {
         credentials: "include",
       });
 
+      console.log("Response status:", response.status);
       if (response.ok) {
+        const result = await response.json();
+        console.log("Message sent successfully:", result);
         setMessage("");
-        queryClient.invalidateQueries({ queryKey: ["/api/chat"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/chat", otherUserId] });
+      } else {
+        const errorText = await response.text();
+        console.error("Failed to send message:", errorText);
       }
     } catch (error) {
       console.error("Error sending message:", error);

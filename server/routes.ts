@@ -185,13 +185,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/chat", requireAuth, async (req, res) => {
     try {
       const { recipientId, message } = req.body;
+      console.log("Chat API called:", { senderId: req.user!.id, recipientId, message });
+      
+      if (!recipientId || !message?.trim()) {
+        return res.status(400).json({ message: "Recipient ID and message are required" });
+      }
+
       const chatMessage = await storage.createChatMessage({
         senderId: req.user!.id,
         recipientId,
-        message,
+        message: message.trim(),
       });
+      
+      console.log("Chat message created:", chatMessage);
       res.status(201).json(chatMessage);
     } catch (error) {
+      console.error("Error in chat API:", error);
       res.status(500).json({ message: "Error sending chat message" });
     }
   });
@@ -200,18 +209,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/captcha/:key", (req, res) => {
     const captcha = Math.random().toString(36).substring(2, 7).toUpperCase();
     // Store captcha with the key for validation
-    if (!req.session.captchaData) {
-      req.session.captchaData = {};
+    if (!(req.session as any).captchaData) {
+      (req.session as any).captchaData = {};
     }
-    req.session.captchaData[req.params.key] = captcha;
+    (req.session as any).captchaData[req.params.key] = captcha;
     res.json({ captcha });
   });
 
   app.post("/api/verify-captcha", (req, res) => {
     const { captcha, key } = req.body;
-    const sessionCaptcha = req.session.captchaData?.[key];
+    const sessionCaptcha = (req.session as any).captchaData?.[key];
     if (sessionCaptcha && sessionCaptcha.toLowerCase() === captcha.toLowerCase()) {
-      delete req.session.captchaData[key];
+      delete (req.session as any).captchaData[key];
       res.json({ valid: true });
     } else {
       res.json({ valid: false });
