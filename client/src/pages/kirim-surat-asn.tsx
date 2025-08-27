@@ -391,22 +391,15 @@ export default function KirimSuratASN() {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="tanggalBht" className="flex items-center">
-                          <Calendar className="w-4 h-4 mr-2" />
-                          Tanggal Berkekuatan Hukum Tetap (BHT)
+                        <Label htmlFor="uploadDokumen">
+                          Upload Dokumen
                         </Label>
                         <Input
-                          id="tanggalBht"
-                          type="date"
-                          {...izinForm.register("tanggalBht")}
-                          data-testid="input-tanggal-bht"
+                          id="uploadDokumen"
+                          type="file"
+                          accept=".pdf,.doc,.docx"
+                          data-testid="input-upload-dokumen"
                         />
-                        {izinForm.formState.errors.tanggalBht && (
-                          <p className="text-sm text-destructive">{izinForm.formState.errors.tanggalBht.message}</p>
-                        )}
-                        <p className="text-xs text-muted-foreground">
-                          Tanggal saat putusan cerai berkekuatan hukum tetap
-                        </p>
                       </div>
 
                       <Separator />
