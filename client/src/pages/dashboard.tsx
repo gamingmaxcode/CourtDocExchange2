@@ -24,14 +24,17 @@ import {
   Download,
   Shield
 } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Document, Notification } from "@shared/schema";
 import { FloatingChat } from "@/components/floating-chat";
 import { useLocation } from "wouter";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useState } from "react";
 
 export default function Dashboard() {
   const { user, logoutMutation } = useAuth();
   const [location, navigate] = useLocation();
+  const [openDialogId, setOpenDialogId] = useState<string | null>(null);
 
   const { data: documents = [] } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
@@ -42,6 +45,24 @@ export default function Dashboard() {
   });
 
   const unreadNotifications = notifications.filter(n => !n.isRead);
+
+  const markDocumentAsReadMutation = useMutation({
+    mutationFn: async (documentId: string) => {
+      const res = await apiRequest("POST", `/api/documents/${documentId}/mark-read`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+    },
+  });
+
+  const handleDialogOpen = (documentId: string, document: Document) => {
+    setOpenDialogId(documentId);
+    // Mark document as read if user is pemda_boltim and document is sent
+    if (user?.role === "pemda_boltim" && document.status === "sent") {
+      markDocumentAsReadMutation.mutate(documentId);
+    }
+  };
 
   const stats = {
     totalCases: documents.length,
@@ -384,9 +405,18 @@ export default function Dashboard() {
                           </Badge>
                         </td>
                         <td className="py-3 px-2">
-                          <Dialog>
+                          <Dialog 
+                            open={openDialogId === doc.id} 
+                            onOpenChange={(open) => setOpenDialogId(open ? doc.id : null)}
+                          >
                             <DialogTrigger asChild>
-                              <Button variant="ghost" size="sm" className="mr-2" data-testid={`button-preview-${doc.id}`}>
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="mr-2" 
+                                data-testid={`button-preview-${doc.id}`}
+                                onClick={() => handleDialogOpen(doc.id, doc)}
+                              >
                                 <Eye className="w-4 h-4" />
                               </Button>
                             </DialogTrigger>

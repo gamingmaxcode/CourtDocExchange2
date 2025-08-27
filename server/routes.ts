@@ -397,6 +397,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userData = req.body;
       // Hash password before saving
+      const { hashPassword } = await import("./auth");
       const hashedPassword = await hashPassword(userData.password);
       const user = await storage.createUser({
         ...userData,
@@ -404,13 +405,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       // Log audit trail
-      await storage.createAuditLog({
-        userId: req.user?.id,
-        userName: req.user?.username || "System",
-        action: "CREATE_USER",
-        details: `Created user: ${user.username} with role: ${user.role}`,
-        ipAddress: req.ip,
-      });
+      try {
+        await storage.createAuditLog({
+          userId: req.user?.id,
+          userName: req.user?.username || "System",
+          action: "CREATE_USER",
+          details: `Created user: ${user.username} with role: ${user.role}`,
+          ipAddress: req.ip,
+        });
+      } catch (auditError) {
+        console.log("Audit logging not available:", auditError);
+      }
 
       res.status(201).json({ ...user, password: undefined });
     } catch (error) {
@@ -427,6 +432,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Hash password if provided
       if (userData.password) {
+        const { hashPassword } = await import("./auth");
         userData.password = await hashPassword(userData.password);
       }
       
@@ -542,6 +548,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching audit logs:", error);
       res.status(500).json({ error: "Failed to fetch audit logs" });
+    }
+  });
+
+  // Mark document as read/received when previewed
+  app.post("/api/documents/:id/mark-read", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { id } = req.params;
+      const document = await storage.getDocumentById(id);
+      
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Only allow marking as read if user is pemda_boltim and document is sent
+      if (req.user?.role === "pemda_boltim" && document.status === "sent") {
+        await storage.updateDocumentStatus(id, "received");
+        
+        // Create audit log (if audit logs are enabled)
+        try {
+          await storage.createAuditLog({
+            userId: req.user.id,
+            userName: req.user.username || "System",
+            action: "DOCUMENT_READ",
+            details: `Document ${document.fileName} marked as received`,
+            ipAddress: req.ip,
+          });
+        } catch (auditError) {
+          console.log("Audit logging not available:", auditError);
+        }
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error marking document as read:", error);
+      res.status(500).json({ error: "Failed to mark document as read" });
     }
   });
 
