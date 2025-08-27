@@ -266,7 +266,7 @@ export default function UploadPutusan() {
 
               {/* ASN Terlibat */}
               <div>
-                <Label>ASN yang Terlibat</Label>
+                <Label>Nama ASN yang Berperkara</Label>
                 <div className="space-y-2">
                   {asnList.map((asn, index) => (
                     <div key={index} className="flex space-x-2">
