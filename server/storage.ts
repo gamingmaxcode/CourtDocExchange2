@@ -127,7 +127,19 @@ export class DatabaseStorage implements IStorage {
     
     const [doc] = await db
       .insert(documents)
-      .values(docData)
+      .values({
+        uploaderId: docData.uploaderId,
+        fileName: docData.fileName,
+        filePath: docData.filePath,
+        fileType: docData.fileType,
+        caseClassification: docData.caseClassification,
+        caseNumber: docData.caseNumber,
+        plaintiff: docData.plaintiff,
+        defendant: docData.defendant,
+        involvedASN: docData.involvedASN,
+        verdict: docData.verdict,
+        bhtDate: docData.bhtDate
+      })
       .returning();
     return doc;
   }

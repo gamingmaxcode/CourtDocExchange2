@@ -286,8 +286,9 @@ export default function AuthPage() {
             </div>
             <h2 className="text-3xl font-bold">Sistem Terpadu</h2>
             <p className="text-lg text-white/90 leading-relaxed">
-              Platform digital yang menghubungkan Pengadilan Agama Tutuyan dengan 
-              Pemerintah Daerah Bolang Mongondow Timur untuk koordinasi yang lebih efektif.
+              SIMPERA (Sistem Informasi Pertukaran Dokumen Pengadilan Agama) - Platform digital 
+              untuk pertukaran dokumen resmi antara PA Tutuyan dan Pemda Boltim dalam penanganan 
+              perkara yang melibatkan ASN.
             </p>
             <div className="grid grid-cols-2 gap-4 pt-6">
               <div className="text-center">
