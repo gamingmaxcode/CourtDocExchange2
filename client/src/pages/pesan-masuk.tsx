@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { Inbox, Eye, Trash2, FileText, Download, Scale, User, Users } from "lucide-react";
+import { Inbox, Eye, Trash2, FileText, Download, Scale, User, Users, Clock, AlertCircle, Zap, Paperclip } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Notification, Document, AsnDocument } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -51,6 +51,33 @@ export default function PesanMasuk() {
       });
     },
   });
+
+  const getPriorityBadge = (priority: "normal" | "penting" | "mendesak" | null) => {
+    switch (priority) {
+      case "mendesak":
+        return (
+          <Badge variant="destructive" className="ml-2">
+            <Zap className="w-3 h-3 mr-1" />
+            Mendesak
+          </Badge>
+        );
+      case "penting":
+        return (
+          <Badge variant="outline" className="ml-2 border-yellow-500 text-yellow-600">
+            <AlertCircle className="w-3 h-3 mr-1" />
+            Penting
+          </Badge>
+        );
+      case "normal":
+      default:
+        return (
+          <Badge variant="secondary" className="ml-2">
+            <Clock className="w-3 h-3 mr-1" />
+            Normal
+          </Badge>
+        );
+    }
+  };
 
   const getDocumentByNotification = (notification: Notification) => {
     // Untuk notifikasi ASN, cari berdasarkan content dan waktu
@@ -170,13 +197,20 @@ export default function PesanMasuk() {
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
-                          <div className="flex items-center space-x-2 mb-2">
+                          <div className="flex items-center space-x-2 mb-2 flex-wrap">
                             <Badge 
                               className={getNotificationTypeColor(notification.type)}
                               data-testid={`notification-type-${notification.id}`}
                             >
                               {getNotificationTypeText(notification.type)}
                             </Badge>
+                            {getPriorityBadge(notification.priority)}
+                            {notification.attachmentPath && (
+                              <Badge variant="outline">
+                                <Paperclip className="w-3 h-3 mr-1" />
+                                Lampiran
+                              </Badge>
+                            )}
                             {!notification.isRead && (
                               <Badge variant="destructive" className="text-xs">
                                 Baru
@@ -199,12 +233,26 @@ export default function PesanMasuk() {
                             <p className="text-xs text-muted-foreground">
                               {new Date(notification.createdAt).toLocaleString("id-ID")}
                             </p>
-                            {(notification.documentId || getDocumentByNotification(notification)) && (
-                              <div className="flex items-center text-xs text-primary">
-                                <FileText className="w-3 h-3 mr-1" />
-                                Dokumen terlampir
-                              </div>
-                            )}
+                            <div className="flex items-center space-x-4">
+                              {notification.attachmentPath && (
+                                <a
+                                  href={notification.attachmentPath}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="flex items-center text-xs text-primary hover:underline"
+                                  data-testid={`link-attachment-${notification.id}`}
+                                >
+                                  <Download className="w-3 h-3 mr-1" />
+                                  Unduh Lampiran
+                                </a>
+                              )}
+                              {(notification.documentId || getDocumentByNotification(notification)) && (
+                                <div className="flex items-center text-xs text-primary">
+                                  <FileText className="w-3 h-3 mr-1" />
+                                  Dokumen terlampir
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                         <div className="ml-4 flex flex-col space-y-2">

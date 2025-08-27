@@ -41,6 +41,8 @@ export const notifications = pgTable("notifications", {
   type: varchar("type", { enum: ["document", "notification", "divorce_permit"] }).notNull(),
   title: text("title").notNull(),
   content: text("content").notNull(),
+  priority: varchar("priority", { enum: ["normal", "penting", "mendesak"] }).default("normal"),
+  attachmentPath: text("attachment_path"),
   documentId: varchar("document_id").references(() => documents.id),
   isRead: boolean("is_read").default(false),
   createdAt: timestamp("created_at").default(sql`now()`).notNull(),

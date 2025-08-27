@@ -103,6 +103,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Notification routes
+  // Object storage routes
+  app.post("/api/objects/upload", requireAuth, async (req, res) => {
+    try {
+      const { ObjectStorageService } = await import("./objectStorage");
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ message: "Error getting upload URL" });
+    }
+  });
+
+  app.put("/api/attachments", requireAuth, async (req, res) => {
+    try {
+      const { ObjectStorageService } = await import("./objectStorage");
+      const objectStorageService = new ObjectStorageService();
+      
+      if (!req.body.attachmentURL) {
+        return res.status(400).json({ error: "attachmentURL is required" });
+      }
+
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        req.body.attachmentURL,
+        {
+          owner: req.user!.id,
+          visibility: "private", // Attachments are private by default
+        }
+      );
+
+      res.status(200).json({ objectPath });
+    } catch (error) {
+      console.error("Error setting attachment ACL:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.get("/objects/:objectPath(*)", requireAuth, async (req, res) => {
+    try {
+      const { ObjectStorageService, ObjectNotFoundError } = await import("./objectStorage");
+      const { ObjectPermission } = await import("./objectAcl");
+      
+      const objectStorageService = new ObjectStorageService();
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        objectFile,
+        userId: req.user!.id,
+        requestedPermission: ObjectPermission.READ,
+      });
+      
+      if (!canAccess) {
+        return res.sendStatus(401);
+      }
+      
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error checking object access:", error);
+      if (error instanceof Error && error.constructor.name === "ObjectNotFoundError") {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
+  // Notifications routes
   app.get("/api/notifications", requireAuth, async (req, res) => {
     try {
       const notifications = await storage.getNotificationsByUser(req.user!.id);

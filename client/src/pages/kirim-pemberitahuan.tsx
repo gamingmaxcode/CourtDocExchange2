@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { NotebookPen, AlertTriangle } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { NotebookPen, AlertTriangle, AlertCircle, Clock, Zap } from "lucide-react";
+import { ObjectUploader } from "@/components/ObjectUploader";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -15,6 +18,7 @@ import { FloatingChat } from "@/components/floating-chat";
 const notificationSchema = z.object({
   title: z.string().min(1, "Judul pemberitahuan wajib diisi"),
   content: z.string().min(1, "Isi pemberitahuan wajib diisi"),
+  priority: z.enum(["normal", "penting", "mendesak"]),
   recipientId: z.string().min(1, "Penerima wajib dipilih"),
 });
 
@@ -24,25 +28,70 @@ export default function KirimPemberitahuan() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const form = useForm<NotificationForm>({
     resolver: zodResolver(notificationSchema),
     defaultValues: {
       title: "",
       content: "",
+      priority: "normal" as const,
       recipientId: "pemda-demo", // This should be dynamic in real implementation
     },
   });
 
   const notificationMutation = useMutation({
-    mutationFn: async (data: NotificationForm) => {
+    mutationFn: async (data: NotificationForm & { file?: File }) => {
+      let attachmentPath = "";
+      
+      // Upload file if selected
+      if (data.file) {
+        const uploadResponse = await fetch("/api/objects/upload", {
+          method: "POST",
+          credentials: "include",
+        });
+        const { uploadURL } = await uploadResponse.json();
+        
+        // Upload file to object storage
+        const fileUploadResponse = await fetch(uploadURL, {
+          method: "PUT",
+          body: data.file,
+          headers: {
+            "Content-Type": data.file.type,
+          },
+        });
+        
+        if (fileUploadResponse.ok) {
+          // Set ACL policy for the uploaded file
+          const aclResponse = await fetch("/api/attachments", {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              attachmentURL: uploadURL.split('?')[0], // Remove query parameters
+            }),
+            credentials: "include",
+          });
+          
+          if (aclResponse.ok) {
+            const aclData = await aclResponse.json();
+            attachmentPath = aclData.objectPath;
+          }
+        }
+      }
+      
       const response = await fetch("/api/notifications", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          ...data,
+          title: data.title,
+          content: data.content,
+          priority: data.priority,
+          recipientId: data.recipientId,
+          attachmentPath,
           type: "notification",
         }),
         credentials: "include",
@@ -61,6 +110,7 @@ export default function KirimPemberitahuan() {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
       form.reset();
+      setSelectedFile(null);
     },
     onError: () => {
       toast({
@@ -72,7 +122,7 @@ export default function KirimPemberitahuan() {
   });
 
   const handleSubmit = (data: NotificationForm) => {
-    notificationMutation.mutate(data);
+    notificationMutation.mutate({ ...data, file: selectedFile || undefined });
   };
 
   if (user?.role !== "pa_tutuyan") {
@@ -134,6 +184,56 @@ export default function KirimPemberitahuan() {
                   </p>
                 )}
               </div>
+
+              {/* Priority Selection */}
+              <div>
+                <Label htmlFor="priority">Tingkat Prioritas</Label>
+                <Select
+                  value={form.watch("priority")}
+                  onValueChange={(value: "normal" | "penting" | "mendesak") => {
+                    form.setValue("priority", value);
+                  }}
+                >
+                  <SelectTrigger data-testid="select-priority">
+                    <SelectValue placeholder="Pilih tingkat prioritas" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="normal">
+                      <div className="flex items-center">
+                        <Clock className="w-4 h-4 mr-2 text-green-500" />
+                        Normal
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="penting">
+                      <div className="flex items-center">
+                        <AlertCircle className="w-4 h-4 mr-2 text-yellow-500" />
+                        Penting
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="mendesak">
+                      <div className="flex items-center">
+                        <Zap className="w-4 h-4 mr-2 text-red-500" />
+                        Mendesak
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                {form.formState.errors.priority && (
+                  <p className="text-sm text-destructive mt-1">
+                    {form.formState.errors.priority.message}
+                  </p>
+                )}
+              </div>
+
+              {/* File Upload */}
+              <ObjectUploader
+                selectedFile={selectedFile}
+                onFileSelect={setSelectedFile}
+                onFileRemove={() => setSelectedFile(null)}
+                acceptedTypes=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                maxFileSize={10485760}
+                disabled={notificationMutation.isPending}
+              />
 
               <div className="flex justify-end space-x-3">
                 <Button type="button" variant="outline" data-testid="button-cancel">

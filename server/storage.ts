@@ -163,7 +163,17 @@ export class DatabaseStorage implements IStorage {
   async createNotification(notification: InsertNotification): Promise<Notification> {
     const [notif] = await db
       .insert(notifications)
-      .values(notification)
+      .values({
+        senderId: notification.senderId,
+        recipientId: notification.recipientId,
+        type: notification.type,
+        title: notification.title,
+        content: notification.content,
+        priority: notification.priority || "normal",
+        attachmentPath: notification.attachmentPath,
+        documentId: notification.documentId,
+        isRead: notification.isRead || false
+      })
       .returning();
     return notif;
   }
