@@ -70,7 +70,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const document = await storage.createDocument({
         ...documentData,
         uploaderId: req.user!.id,
-      });
+      } as any);
 
       // Create notification for Pemda officers
       if (req.user!.role === 'pa_tutuyan') {
@@ -137,6 +137,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error setting attachment ACL:", error);
       res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Download attachment endpoint - requires authentication but works with session
+  app.get("/api/attachments/download/*", requireAuth, async (req, res) => {
+    try {
+      const { ObjectStorageService, ObjectNotFoundError } = await import("./objectStorage");
+      const { ObjectPermission } = await import("./objectAcl");
+      const objectStorageService = new ObjectStorageService();
+      
+      // Extract object path from URL
+      const pathParts = req.url.split('/api/attachments/download');
+      const objectPath = "/objects" + pathParts[1];
+      
+      const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        objectFile,
+        userId: req.user!.id,
+        requestedPermission: ObjectPermission.READ,
+      });
+      
+      if (!canAccess) {
+        return res.status(401).json({ message: "Tidak memiliki akses ke file ini" });
+      }
+      
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error downloading attachment:", error);
+      if (error && (error as any).name === "ObjectNotFoundError") {
+        return res.status(404).json({ message: "File tidak ditemukan" });
+      }
+      return res.status(500).json({ message: "Error mengunduh file" });
     }
   });
 

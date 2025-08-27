@@ -236,7 +236,7 @@ export default function PesanMasuk() {
                             <div className="flex items-center space-x-4">
                               {notification.attachmentPath && (
                                 <a
-                                  href={notification.attachmentPath}
+                                  href={`/api/attachments/download${notification.attachmentPath.replace('/objects/', '/')}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="flex items-center text-xs text-primary hover:underline"
