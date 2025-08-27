@@ -129,13 +129,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         req.body.attachmentURL,
         {
           owner: req.user!.id,
-          visibility: "private", // Attachments are private by default
+          visibility: "public", // Make attachments public for easy sharing between users
         }
       );
 
       res.status(200).json({ objectPath });
     } catch (error) {
       console.error("Error setting attachment ACL:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Update existing attachment to public
+  app.post("/api/attachments/update-acl", requireAuth, async (req, res) => {
+    try {
+      const { ObjectStorageService } = await import("./objectStorage");
+      const objectStorageService = new ObjectStorageService();
+      
+      const { objectPath } = req.body;
+      if (!objectPath) {
+        return res.status(400).json({ error: "objectPath is required" });
+      }
+
+      const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
+      const { setObjectAclPolicy } = await import("./objectAcl");
+      
+      await setObjectAclPolicy(objectFile, {
+        owner: req.user!.id,
+        visibility: "public", // Make public for sharing
+      });
+
+      res.status(200).json({ message: "ACL updated successfully" });
+    } catch (error) {
+      console.error("Error updating attachment ACL:", error);
       res.status(500).json({ error: "Internal server error" });
     }
   });
