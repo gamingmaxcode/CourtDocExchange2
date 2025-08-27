@@ -27,7 +27,7 @@ import {
   type AuditLog,
   type InsertAuditLog
 } from "@shared/schema";
-import { db } from "./db";
+import { db, pool } from "./db";
 import { eq, desc, or, and } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -79,11 +79,11 @@ export interface IStorage {
   getAuditLogs(): Promise<AuditLog[]>;
   createAuditLog(logData: InsertAuditLog): Promise<AuditLog>;
   
-  sessionStore: session.SessionStore;
+  sessionStore: any;
 }
 
 export class DatabaseStorage implements IStorage {
-  sessionStore: session.SessionStore;
+  sessionStore: any;
 
   constructor() {
     this.sessionStore = new PostgresSessionStore({ 
@@ -111,9 +111,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createDocument(document: InsertDocument & { uploaderId: string }): Promise<Document> {
+    const docData = {
+      uploaderId: document.uploaderId,
+      fileName: document.fileName,
+      filePath: document.filePath,
+      fileType: document.fileType,
+      caseClassification: document.caseClassification,
+      caseNumber: document.caseNumber,
+      plaintiff: document.plaintiff,
+      defendant: document.defendant,
+      involvedASN: document.involvedASN,
+      verdict: document.verdict
+    };
+    
     const [doc] = await db
       .insert(documents)
-      .values(document)
+      .values(docData)
       .returning();
     return doc;
   }
@@ -293,5 +306,4 @@ export class DatabaseStorage implements IStorage {
   }
 }
 
-import { pool } from "./db";
 export const storage = new DatabaseStorage();
