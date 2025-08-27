@@ -238,7 +238,7 @@ export default function UploadPutusan() {
             <div className="space-y-4">
               {/* File Upload */}
               <div>
-                <Label htmlFor="file">File Putusan/Penetapan</Label>
+                <Label htmlFor="file">File Putusan/Penetapan Dan Akta Cerai</Label>
                 <div className="border-2 border-dashed border-border rounded-md p-6 text-center">
                   <Upload className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
                   <p className="text-sm text-muted-foreground mb-2">
