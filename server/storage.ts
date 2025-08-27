@@ -110,36 +110,10 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async createDocument(document: InsertDocument & { uploaderId: string }): Promise<Document> {
-    const docData = {
-      uploaderId: document.uploaderId,
-      fileName: document.fileName,
-      filePath: document.filePath,
-      fileType: document.fileType,
-      caseClassification: document.caseClassification,
-      caseNumber: document.caseNumber,
-      plaintiff: document.plaintiff,
-      defendant: document.defendant,
-      involvedASN: document.involvedASN,
-      verdict: document.verdict,
-      bhtDate: document.bhtDate
-    };
-    
+  async createDocument(document: InsertDocument): Promise<Document> {
     const [doc] = await db
       .insert(documents)
-      .values({
-        uploaderId: docData.uploaderId,
-        fileName: docData.fileName,
-        filePath: docData.filePath,
-        fileType: docData.fileType,
-        caseClassification: docData.caseClassification,
-        caseNumber: docData.caseNumber,
-        plaintiff: docData.plaintiff,
-        defendant: docData.defendant,
-        involvedASN: docData.involvedASN,
-        verdict: docData.verdict,
-        bhtDate: docData.bhtDate
-      })
+      .values(document)
       .returning();
     return doc;
   }
@@ -164,15 +138,8 @@ export class DatabaseStorage implements IStorage {
     const [notif] = await db
       .insert(notifications)
       .values({
-        senderId: notification.senderId,
-        recipientId: notification.recipientId,
-        type: notification.type,
-        title: notification.title,
-        content: notification.content,
-        priority: notification.priority || "normal",
-        attachmentPath: notification.attachmentPath,
-        documentId: notification.documentId,
-        isRead: notification.isRead || false
+        ...notification,
+        priority: notification.priority || "normal"
       })
       .returning();
     return notif;

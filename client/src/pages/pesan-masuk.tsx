@@ -486,7 +486,7 @@ export default function PesanMasuk() {
                                       <Separator />
 
                                       {/* Amar Putusan */}
-                                      {doc.verdict && (
+                                      {regularDoc.verdict && (
                                         <>
                                           <div>
                                             <h4 className="font-medium mb-2 flex items-center">
@@ -494,7 +494,7 @@ export default function PesanMasuk() {
                                               Amar Putusan
                                             </h4>
                                             <div className="p-3 bg-muted rounded-lg">
-                                              <p className="whitespace-pre-wrap">{doc.verdict}</p>
+                                              <p className="whitespace-pre-wrap">{regularDoc.verdict}</p>
                                             </div>
                                           </div>
                                           <Separator />
@@ -510,15 +510,15 @@ export default function PesanMasuk() {
                                         <div className="grid grid-cols-2 gap-4 text-sm">
                                           <div>
                                             <p className="font-medium text-muted-foreground">Nama File</p>
-                                            <p>{doc.fileName}</p>
+                                            <p>{regularDoc.fileName || "Tidak tersedia"}</p>
                                           </div>
                                           <div>
                                             <p className="font-medium text-muted-foreground">Status</p>
                                             <Badge variant="outline">
-                                              {doc.status === "pending" && "Menunggu"}
-                                              {doc.status === "sent" && "Terkirim"}
-                                              {doc.status === "received" && "Diterima"}
-                                              {doc.status === "processed" && "Diproses"}
+                                              {regularDoc.status === "pending" && "Menunggu"}
+                                              {regularDoc.status === "sent" && "Terkirim"}
+                                              {regularDoc.status === "received" && "Diterima"}
+                                              {regularDoc.status === "processed" && "Diproses"}
                                             </Badge>
                                           </div>
                                         </div>
@@ -530,7 +530,7 @@ export default function PesanMasuk() {
                                       <div className="flex justify-end space-x-2">
                                         <Button 
                                           variant="outline" 
-                                          onClick={() => window.open(`/api/documents/${doc.id}/download`, '_blank')}
+                                          onClick={() => window.open(`/api/documents/${regularDoc.id}/download`, '_blank')}
                                         >
                                           <Download className="w-4 h-4 mr-2" />
                                           Unduh File
