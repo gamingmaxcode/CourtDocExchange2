@@ -29,6 +29,7 @@ export const documents = pgTable("documents", {
   defendant: text("defendant").notNull(),
   involvedASN: jsonb("involved_asn").$type<string[]>().notNull(),
   verdict: text("verdict"),
+  bhtDate: text("bht_date"),
   status: varchar("status", { enum: ["pending", "sent", "received", "processed"] }).default("pending"),
   createdAt: timestamp("created_at").default(sql`now()`).notNull(),
 });

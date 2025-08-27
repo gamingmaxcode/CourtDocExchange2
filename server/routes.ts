@@ -64,6 +64,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         fileName: req.file.originalname,
         filePath: req.file.path,
         fileType: req.file.mimetype,
+        bhtDate: req.body.bhtDate || null,
       });
 
       const document = await storage.createDocument({

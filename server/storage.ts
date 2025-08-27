@@ -121,7 +121,8 @@ export class DatabaseStorage implements IStorage {
       plaintiff: document.plaintiff,
       defendant: document.defendant,
       involvedASN: document.involvedASN,
-      verdict: document.verdict
+      verdict: document.verdict,
+      bhtDate: document.bhtDate
     };
     
     const [doc] = await db

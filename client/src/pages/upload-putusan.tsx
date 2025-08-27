@@ -6,7 +6,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Upload, Plus, Trash2, NotebookPen } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Upload, Plus, Trash2, NotebookPen, CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { id } from "date-fns/locale";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -19,6 +23,7 @@ const uploadSchema = z.object({
   caseNumber: z.string().min(1, "Nomor perkara wajib diisi"),
   plaintiff: z.string().min(1, "Nama penggugat wajib diisi"),
   defendant: z.string().min(1, "Nama tergugat wajib diisi"),
+  bhtDate: z.date().optional(),
   verdict: z.string().optional(),
 });
 
@@ -37,6 +42,7 @@ export default function UploadPutusan() {
       caseNumber: "",
       plaintiff: "",
       defendant: "",
+      bhtDate: undefined,
       verdict: "",
     },
   });
@@ -50,6 +56,7 @@ export default function UploadPutusan() {
       formData.append("plaintiff", data.plaintiff);
       formData.append("defendant", data.defendant);
       formData.append("verdict", data.verdict || "");
+      formData.append("bhtDate", data.bhtDate ? format(data.bhtDate, "yyyy-MM-dd") : "");
       formData.append("involvedASN", JSON.stringify(data.involvedASN.filter(asn => asn.trim())));
 
       const response = await fetch("/api/documents", {
@@ -229,6 +236,41 @@ export default function UploadPutusan() {
                 {form.formState.errors.defendant && (
                   <p className="text-sm text-destructive mt-1">
                     {form.formState.errors.defendant.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Tanggal BHT */}
+              <div>
+                <Label>Tanggal Berkekuatan Hukum Tetap (BHT)</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal"
+                      data-testid="button-bht-date"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {form.watch("bhtDate") ? (
+                        format(form.watch("bhtDate")!, "dd MMMM yyyy", { locale: id })
+                      ) : (
+                        <span>Pilih tanggal BHT</span>
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={form.watch("bhtDate")}
+                      onSelect={(date) => form.setValue("bhtDate", date)}
+                      initialFocus
+                      data-testid="calendar-bht-date"
+                    />
+                  </PopoverContent>
+                </Popover>
+                {form.formState.errors.bhtDate && (
+                  <p className="text-sm text-destructive mt-1">
+                    {form.formState.errors.bhtDate.message}
                   </p>
                 )}
               </div>
