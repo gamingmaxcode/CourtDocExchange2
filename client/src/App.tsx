@@ -14,6 +14,7 @@ import PesanMasuk from "@/pages/pesan-masuk";
 import Dokumen from "@/pages/dokumen";
 import PtspOnline from "@/pages/ptsp-online";
 import KirimSuratASN from "@/pages/kirim-surat-asn";
+import AdminPanel from "@/pages/admin-panel";
 
 function Router() {
   return (
@@ -25,6 +26,7 @@ function Router() {
       <ProtectedRoute path="/dokumen" component={Dokumen} />
       <ProtectedRoute path="/ptsp-online" component={PtspOnline} />
       <ProtectedRoute path="/kirim-surat-asn" component={KirimSuratASN} />
+      <ProtectedRoute path="/admin" component={AdminPanel} />
       <Route path="/auth" component={AuthPage} />
       <Route component={NotFound} />
     </Switch>

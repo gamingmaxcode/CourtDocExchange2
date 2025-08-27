@@ -373,5 +373,177 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // WebSocket disabled in development to avoid conflicts with Vite HMR
   // TODO: Enable in production with proper path differentiation
 
+  // Admin routes - protected by authentication middleware
+  app.use("/api/admin/*", (req, res, next) => {
+    if (!req.isAuthenticated() || req.user?.role !== "admin") {
+      return res.status(403).json({ error: "Admin access required" });
+    }
+    next();
+  });
+
+  // Get all users for admin panel
+  app.get("/api/admin/users", async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users.map(user => ({ ...user, password: undefined })));
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  // Create new user
+  app.post("/api/admin/users", async (req, res) => {
+    try {
+      const userData = req.body;
+      // Hash password before saving
+      const hashedPassword = await hashPassword(userData.password);
+      const user = await storage.createUser({
+        ...userData,
+        password: hashedPassword,
+      });
+      
+      // Log audit trail
+      await storage.createAuditLog({
+        userId: req.user?.id,
+        userName: req.user?.username || "System",
+        action: "CREATE_USER",
+        details: `Created user: ${user.username} with role: ${user.role}`,
+        ipAddress: req.ip,
+      });
+
+      res.status(201).json({ ...user, password: undefined });
+    } catch (error) {
+      console.error("Error creating user:", error);
+      res.status(500).json({ error: "Failed to create user" });
+    }
+  });
+
+  // Update user
+  app.put("/api/admin/users/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userData = req.body;
+      
+      // Hash password if provided
+      if (userData.password) {
+        userData.password = await hashPassword(userData.password);
+      }
+      
+      const user = await storage.updateUser(id, userData);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Log audit trail
+      await storage.createAuditLog({
+        userId: req.user?.id,
+        userName: req.user?.username || "System",
+        action: "UPDATE_USER",
+        details: `Updated user: ${user.username}`,
+        ipAddress: req.ip,
+      });
+
+      res.json({ ...user, password: undefined });
+    } catch (error) {
+      console.error("Error updating user:", error);
+      res.status(500).json({ error: "Failed to update user" });
+    }
+  });
+
+  // Delete user
+  app.delete("/api/admin/users/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteUser(id);
+      if (!success) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Log audit trail
+      await storage.createAuditLog({
+        userId: req.user?.id,
+        userName: req.user?.username || "System",
+        action: "DELETE_USER",
+        details: `Deleted user with ID: ${id}`,
+        ipAddress: req.ip,
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      res.status(500).json({ error: "Failed to delete user" });
+    }
+  });
+
+  // Get system settings
+  app.get("/api/admin/settings", async (req, res) => {
+    try {
+      const settings = await storage.getSystemSettings();
+      const settingsMap = settings.reduce((acc, setting) => {
+        acc[setting.key] = setting.value;
+        return acc;
+      }, {} as Record<string, any>);
+
+      // Provide defaults if not set
+      const response = {
+        systemName: settingsMap.systemName || "SIMPERA",
+        caseClassifications: settingsMap.caseClassifications || [
+          "Cerai Talak",
+          "Cerai Gugat", 
+          "Harta Bersama",
+          "Waris",
+          "Wakaf"
+        ],
+        archiveRetentionYears: settingsMap.archiveRetentionYears || 10,
+      };
+
+      res.json(response);
+    } catch (error) {
+      console.error("Error fetching system settings:", error);
+      res.status(500).json({ error: "Failed to fetch system settings" });
+    }
+  });
+
+  // Update system settings
+  app.put("/api/admin/settings", async (req, res) => {
+    try {
+      const { systemName, caseClassifications, archiveRetentionYears } = req.body;
+      
+      const settings = [
+        { key: "systemName", value: systemName },
+        { key: "caseClassifications", value: caseClassifications },
+        { key: "archiveRetentionYears", value: archiveRetentionYears },
+      ];
+
+      await storage.updateSystemSettings(settings);
+
+      // Log audit trail
+      await storage.createAuditLog({
+        userId: req.user?.id,
+        userName: req.user?.username || "System",
+        action: "UPDATE_SYSTEM_SETTINGS",
+        details: `Updated system settings: systemName=${systemName}, archiveRetention=${archiveRetentionYears} years`,
+        ipAddress: req.ip,
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error updating system settings:", error);
+      res.status(500).json({ error: "Failed to update system settings" });
+    }
+  });
+
+  // Get audit logs
+  app.get("/api/admin/audit-logs", async (req, res) => {
+    try {
+      const logs = await storage.getAuditLogs();
+      res.json(logs);
+    } catch (error) {
+      console.error("Error fetching audit logs:", error);
+      res.status(500).json({ error: "Failed to fetch audit logs" });
+    }
+  });
+
   return httpServer;
 }

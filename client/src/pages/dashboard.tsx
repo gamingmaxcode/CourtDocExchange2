@@ -21,7 +21,8 @@ import {
   Video,
   LogOut,
   Eye,
-  Download
+  Download,
+  Shield
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Document, Notification } from "@shared/schema";
@@ -246,6 +247,20 @@ export default function Dashboard() {
                   PTSP Online
                 </Button>
               </li>
+              {/* Admin Panel - Only for admin users */}
+              {user?.role === "admin" && (
+                <li>
+                  <Button
+                    variant={location === "/admin" ? "default" : "ghost"}
+                    className="w-full justify-start"
+                    data-testid="nav-admin-panel"
+                    onClick={() => navigate("/admin")}
+                  >
+                    <Shield className="w-4 h-4 mr-2" />
+                    Admin Panel
+                  </Button>
+                </li>
+              )}
               <li className="pt-4">
                 <Button
                   variant="ghost"

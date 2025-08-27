@@ -8,7 +8,9 @@ export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
-  fullName: text("full_name").notNull(),
+  fullName: text("full_name"),
+  email: text("email"),
+  unit: text("unit"),
   role: varchar("role", { enum: ["admin", "pa_tutuyan", "pemda_boltim"] }).notNull(),
   createdAt: timestamp("created_at").default(sql`now()`).notNull(),
 });
@@ -103,6 +105,23 @@ export const asnDocuments = pgTable("asn_documents", {
   slipGajiFilePath: text("slip_gaji_file_path"),
   
   status: varchar("status", { enum: ["pending", "approved", "rejected"] }).default("pending"),
+  createdAt: timestamp("created_at").default(sql`now()`).notNull(),
+});
+
+export const systemSettings = pgTable("system_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  key: text("key").notNull().unique(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at").default(sql`now()`).notNull(),
+});
+
+export const auditLogs = pgTable("audit_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id),
+  userName: text("user_name").notNull(),
+  action: text("action").notNull(),
+  details: text("details").notNull(),
+  ipAddress: text("ip_address"),
   createdAt: timestamp("created_at").default(sql`now()`).notNull(),
 });
 
@@ -214,6 +233,16 @@ export const insertPtspMeetingSchema = createInsertSchema(ptspMeetings).omit({
   createdAt: true,
 });
 
+export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertAsnDocumentSchema = createInsertSchema(asnDocuments).omit({
   id: true,
   uploaderId: true,
@@ -237,3 +266,7 @@ export type InsertPtspMeeting = z.infer<typeof insertPtspMeetingSchema>;
 
 export type AsnDocument = typeof asnDocuments.$inferSelect;
 export type InsertAsnDocument = z.infer<typeof insertAsnDocumentSchema>;
+export type SystemSetting = typeof systemSettings.$inferSelect;
+export type InsertSystemSetting = z.infer<typeof insertSystemSettingsSchema>;
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
