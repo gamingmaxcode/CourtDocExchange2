@@ -34,7 +34,7 @@ export default function UploadPutusan() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [asnList, setAsnList] = useState<string[]>([""]);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 
   const form = useForm<UploadForm>({
     resolver: zodResolver(uploadSchema),
@@ -79,7 +79,7 @@ export default function UploadPutusan() {
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
       form.reset();
       setAsnList([""]);
-      setSelectedFile(null);
+      setSelectedFiles([]);
     },
     onError: () => {
       toast({
@@ -91,18 +91,20 @@ export default function UploadPutusan() {
   });
 
   const handleSubmit = (data: UploadForm) => {
-    if (!selectedFile) {
+    if (selectedFiles.length === 0) {
       toast({
         title: "File diperlukan",
-        description: "Silakan pilih file putusan terlebih dahulu",
+        description: "Silakan pilih minimal satu file putusan terlebih dahulu",
         variant: "destructive",
       });
       return;
     }
 
+    // For now, send the first file (maintain compatibility with existing backend)
+    // TODO: Update backend to handle multiple files
     uploadMutation.mutate({
       ...data,
-      file: selectedFile,
+      file: selectedFiles[0],
       involvedASN: asnList,
     });
   };
@@ -123,19 +125,36 @@ export default function UploadPutusan() {
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
+    const files = Array.from(e.target.files || []);
+    
+    for (const file of files) {
+      if (file.size > 10 * 1024 * 1024) {
+        toast({
+          title: "File terlalu besar",
+          description: `File ${file.name} melebihi batas maksimal 10MB`,
+          variant: "destructive"
+        });
+        return;
+      }
+
       const allowedTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-      if (allowedTypes.includes(file.type)) {
-        setSelectedFile(file);
-      } else {
+      if (!allowedTypes.includes(file.type)) {
         toast({
           title: "Format file tidak didukung",
-          description: "Hanya file PDF dan DOCX yang diperbolehkan",
+          description: `File ${file.name} - Hanya file PDF dan DOCX yang diperbolehkan`,
           variant: "destructive",
         });
+        return;
       }
     }
+    
+    setSelectedFiles(prev => [...prev, ...files]);
+    // Reset input value agar bisa upload file yang sama lagi
+    e.target.value = '';
+  };
+
+  const removeFile = (index: number) => {
+    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
   };
 
   if (user?.role !== "pa_tutuyan") {
@@ -284,14 +303,15 @@ export default function UploadPutusan() {
                 <div className="border-2 border-dashed border-border rounded-md p-6 text-center">
                   <Upload className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
                   <p className="text-sm text-muted-foreground mb-2">
-                    {selectedFile ? selectedFile.name : "Drag & drop file atau klik untuk memilih"}
+                    {selectedFiles.length > 0 ? `${selectedFiles.length} file dipilih` : "Drag & drop file atau klik untuk memilih"}
                   </p>
-                  <p className="text-xs text-muted-foreground">Format: PDF, DOCX (Max: 10MB)</p>
+                  <p className="text-xs text-muted-foreground">Format: PDF, DOCX (Max: 10MB per file)</p>
                   <input
                     type="file"
                     id="file"
                     className="hidden"
                     accept=".pdf,.docx"
+                    multiple
                     onChange={handleFileChange}
                     data-testid="input-file"
                   />
@@ -304,6 +324,36 @@ export default function UploadPutusan() {
                     Pilih File
                   </Button>
                 </div>
+
+                {/* File List */}
+                {selectedFiles.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    <Label>File yang dipilih:</Label>
+                    {selectedFiles.map((file, index) => (
+                      <div
+                        key={`${file.name}-${index}`}
+                        className="flex items-center justify-between p-2 bg-muted rounded-md"
+                      >
+                        <div className="flex items-center space-x-2">
+                          <Upload className="w-4 h-4" />
+                          <span className="text-sm font-medium">{file.name}</span>
+                          <span className="text-xs text-muted-foreground">
+                            ({(file.size / (1024 * 1024)).toFixed(2)} MB)
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeFile(index)}
+                          data-testid={`button-remove-file-${index}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* ASN Terlibat */}
