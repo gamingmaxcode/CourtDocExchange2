@@ -48,9 +48,14 @@ export default function UploadPutusan() {
   });
 
   const uploadMutation = useMutation({
-    mutationFn: async (data: UploadForm & { file: File; involvedASN: string[] }) => {
+    mutationFn: async (data: UploadForm & { files: File[]; involvedASN: string[] }) => {
       const formData = new FormData();
-      formData.append("file", data.file);
+      
+      // Append all files
+      data.files.forEach((file) => {
+        formData.append("files", file);
+      });
+      
       formData.append("caseClassification", data.caseClassification);
       formData.append("caseNumber", data.caseNumber);
       formData.append("plaintiff", data.plaintiff);
@@ -100,11 +105,10 @@ export default function UploadPutusan() {
       return;
     }
 
-    // For now, send the first file (maintain compatibility with existing backend)
-    // TODO: Update backend to handle multiple files
+    // Send all selected files to the backend
     uploadMutation.mutate({
       ...data,
-      file: selectedFiles[0],
+      files: selectedFiles,
       involvedASN: asnList,
     });
   };

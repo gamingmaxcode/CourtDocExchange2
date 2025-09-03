@@ -544,18 +544,27 @@ export default function Dashboard() {
                                 <div>
                                   <h4 className="font-medium mb-2 flex items-center">
                                     <FileText className="w-4 h-4 mr-2" />
-                                    Informasi File
+                                    File Dokumen ({doc.files.length} file)
                                   </h4>
-                                  <div className="grid grid-cols-2 gap-4 text-sm">
-                                    <div>
-                                      <p className="font-medium text-muted-foreground">Nama File</p>
-                                      <p>{doc.fileName}</p>
-                                    </div>
-                                    <div>
-                                      <p className="font-medium text-muted-foreground">Status</p>
-                                      <Badge className={getStatusColor(doc.status)}>
-                                        {getStatusText(doc.status)}
-                                      </Badge>
+                                  <div className="space-y-2">
+                                    {doc.files.map((file, index) => (
+                                      <div key={index} className="flex items-center justify-between p-2 bg-muted rounded">
+                                        <div className="flex items-center space-x-2">
+                                          <FileText className="w-4 h-4" />
+                                          <span className="text-sm font-medium">{file.name}</span>
+                                          <span className="text-xs text-muted-foreground">
+                                            ({(file.size / (1024 * 1024)).toFixed(2)} MB)
+                                          </span>
+                                        </div>
+                                      </div>
+                                    ))}
+                                    <div className="flex items-center justify-between mt-3 pt-2 border-t">
+                                      <div>
+                                        <p className="font-medium text-muted-foreground">Status</p>
+                                        <Badge className={getStatusColor(doc.status)}>
+                                          {getStatusText(doc.status)}
+                                        </Badge>
+                                      </div>
                                     </div>
                                   </div>
                                 </div>

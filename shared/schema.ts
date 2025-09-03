@@ -18,9 +18,12 @@ export const users = pgTable("users", {
 export const documents = pgTable("documents", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   uploaderId: varchar("uploader_id").notNull().references(() => users.id),
-  fileName: text("file_name").notNull(),
-  filePath: text("file_path").notNull(),
-  fileType: varchar("file_type").notNull(),
+  files: jsonb("files").$type<Array<{
+    name: string;
+    path: string;
+    type: string;
+    size: number;
+  }>>().notNull(),
   caseClassification: varchar("case_classification", { 
     enum: ["cerai_talak", "cerai_gugat", "dispensasi_kawin", "itsbat_nikah"] 
   }).notNull(),
@@ -42,7 +45,12 @@ export const notifications = pgTable("notifications", {
   title: text("title").notNull(),
   content: text("content").notNull(),
   priority: varchar("priority", { enum: ["normal", "penting", "mendesak"] }).default("normal"),
-  attachmentPath: text("attachment_path"),
+  attachments: jsonb("attachments").$type<Array<{
+    name: string;
+    path: string;
+    type: string;
+    size: number;
+  }>>(),
   documentId: varchar("document_id").references(() => documents.id),
   isRead: boolean("is_read").default(false),
   createdAt: timestamp("created_at").default(sql`now()`).notNull(),
@@ -66,9 +74,13 @@ export const asnPermits = pgTable("asn_permits", {
   birthDate: text("birth_date").notNull(),
   workUnit: text("work_unit").notNull(),
   position: text("position").notNull(),
-  permitFilePath: text("permit_file_path"),
-  supportStatementPath: text("support_statement_path"),
-  salarySlipPath: text("salary_slip_path"),
+  files: jsonb("files").$type<Array<{
+    name: string;
+    path: string;
+    type: string;
+    size: number;
+    category: 'permit' | 'support_statement' | 'salary_slip';
+  }>>(),
   status: varchar("status", { enum: ["pending", "approved", "rejected"] }).default("pending"),
   createdAt: timestamp("created_at").default(sql`now()`).notNull(),
 });
@@ -103,9 +115,13 @@ export const asnDocuments = pgTable("asn_documents", {
   tanggalBht: text("tanggal_bht"),
   
   // File paths
-  filePath: text("file_path"),
-  pernyataanFilePath: text("pernyataan_file_path"),
-  slipGajiFilePath: text("slip_gaji_file_path"),
+  files: jsonb("files").$type<Array<{
+    name: string;
+    path: string;
+    type: string;
+    size: number;
+    category: 'main' | 'pernyataan' | 'slip_gaji';
+  }>>(),
   
   status: varchar("status", { enum: ["pending", "approved", "rejected"] }).default("pending"),
   createdAt: timestamp("created_at").default(sql`now()`).notNull(),

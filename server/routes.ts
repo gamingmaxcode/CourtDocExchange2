@@ -52,18 +52,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
 
   // Document routes
-  app.post("/api/documents", requireAuth, upload.single('file'), async (req, res) => {
+  app.post("/api/documents", requireAuth, upload.array('files', 10), async (req, res) => {
     try {
-      if (!req.file) {
-        return res.status(400).json({ message: "File is required" });
+      const files = req.files as Express.Multer.File[];
+      if (!files || files.length === 0) {
+        return res.status(400).json({ message: "At least one file is required" });
       }
+
+      const fileData = files.map(file => ({
+        name: file.originalname,
+        path: file.path,
+        type: file.mimetype,
+        size: file.size
+      }));
 
       const documentData = insertDocumentSchema.parse({
         ...req.body,
         involvedASN: JSON.parse(req.body.involvedASN || '[]'),
-        fileName: req.file.originalname,
-        filePath: req.file.path,
-        fileType: req.file.mimetype,
+        files: fileData,
         bhtDate: req.body.bhtDate || null,
       });
 
@@ -262,21 +268,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ASN Permit routes
-  app.post("/api/asn-permits", requireAuth, upload.fields([
-    { name: 'permitFile', maxCount: 1 },
-    { name: 'supportStatement', maxCount: 1 },
-    { name: 'salarySlip', maxCount: 1 }
-  ]), async (req, res) => {
+  app.post("/api/asn-permits", requireAuth, upload.array('files', 10), async (req, res) => {
     try {
-      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+      const files = req.files as Express.Multer.File[];
       const permitData = insertAsnPermitSchema.parse(req.body);
+
+      const fileData = files?.map(file => ({
+        name: file.originalname,
+        path: file.path,
+        type: file.mimetype,
+        size: file.size,
+        category: file.fieldname as 'permit' | 'support_statement' | 'salary_slip'
+      })) || [];
 
       const permit = await storage.createAsnPermit({
         ...permitData,
         uploaderId: req.user!.id,
-        permitFilePath: files.permitFile?.[0]?.path,
-        supportStatementPath: files.supportStatement?.[0]?.path,
-        salarySlipPath: files.salarySlip?.[0]?.path,
+        files: fileData,
       });
 
       res.status(201).json(permit);
@@ -696,7 +704,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             userId: req.user.id,
             userName: req.user.username || "System",
             action: "DOCUMENT_READ",
-            details: `Document ${document.fileName} marked as received`,
+            details: `Document with ${document.files.length} file(s) marked as received`,
             ipAddress: req.ip,
           });
         } catch (auditError) {
@@ -740,7 +748,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userId: req.user.id,
           userName: req.user.username || "System",
           action: "DOCUMENT_STATUS_UPDATE",
-          details: `Document ${document.fileName} status updated to ${status}`,
+          details: `Document with ${document.files.length} file(s) status updated to ${status}`,
           ipAddress: req.ip,
         });
       } catch (auditError) {

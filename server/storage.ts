@@ -110,10 +110,10 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async createDocument(document: InsertDocument): Promise<Document> {
+  async createDocument(document: InsertDocument & { uploaderId: string }): Promise<Document> {
     const [doc] = await db
       .insert(documents)
-      .values(document)
+      .values(document as any)
       .returning();
     return doc;
   }
@@ -137,10 +137,7 @@ export class DatabaseStorage implements IStorage {
   async createNotification(notification: InsertNotification): Promise<Notification> {
     const [notif] = await db
       .insert(notifications)
-      .values({
-        ...notification,
-        priority: notification.priority || "normal"
-      })
+      .values(notification as any)
       .returning();
     return notif;
   }
@@ -191,7 +188,7 @@ export class DatabaseStorage implements IStorage {
   async createAsnPermit(permit: InsertAsnPermit & { uploaderId: string }): Promise<AsnPermit> {
     const [asnPermit] = await db
       .insert(asnPermits)
-      .values(permit)
+      .values(permit as any)
       .returning();
     return asnPermit;
   }
@@ -222,7 +219,7 @@ export class DatabaseStorage implements IStorage {
   async createAsnDocument(document: InsertAsnDocument & { uploaderId: string }): Promise<AsnDocument> {
     const [asnDoc] = await db
       .insert(asnDocuments)
-      .values(document)
+      .values(document as any)
       .returning();
     return asnDoc;
   }
