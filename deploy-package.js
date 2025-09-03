@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-const fs = require('fs');
-const path = require('path');
-const archiver = require('archiver');
-const { execSync } = require('child_process');
+import fs from 'fs';
+import path from 'path';
+import archiver from 'archiver';
+import { execSync } from 'child_process';
 
 console.log('📦 Creating deployment package for SIMPERA...');
 
