@@ -711,5 +711,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update document status (for Pemda Boltim to mark as processed/completed)
+  app.put("/api/documents/:id/status", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+      
+      if (!status || !['pending', 'sent', 'received', 'processed'].includes(status)) {
+        return res.status(400).json({ error: "Invalid status" });
+      }
+
+      const document = await storage.getDocumentById(id);
+      
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Only allow Pemda Boltim to update status (they are the recipients)
+      if (req.user?.role !== "pemda_boltim") {
+        return res.status(403).json({ error: "Only Pemda Boltim can update document status" });
+      }
+
+      await storage.updateDocumentStatus(id, status);
+      
+      // Create audit log (if audit logs are enabled)
+      try {
+        await storage.createAuditLog({
+          userId: req.user.id,
+          userName: req.user.username || "System",
+          action: "DOCUMENT_STATUS_UPDATE",
+          details: `Document ${document.fileName} status updated to ${status}`,
+          ipAddress: req.ip,
+        });
+      } catch (auditError) {
+        console.log("Audit logging not available:", auditError);
+      }
+      
+      res.json({ success: true, status });
+    } catch (error) {
+      console.error("Error updating document status:", error);
+      res.status(500).json({ error: "Failed to update document status" });
+    }
+  });
+
   return httpServer;
 }

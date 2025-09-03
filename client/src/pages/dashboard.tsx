@@ -30,11 +30,15 @@ import { FloatingChat } from "@/components/floating-chat";
 import { useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CheckCircle, Edit3 } from "lucide-react";
 
 export default function Dashboard() {
   const { user, logoutMutation } = useAuth();
   const [location, navigate] = useLocation();
   const [openDialogId, setOpenDialogId] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const { data: documents = [] } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
@@ -53,6 +57,27 @@ export default function Dashboard() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+    },
+  });
+
+  const updateDocumentStatusMutation = useMutation({
+    mutationFn: async ({ documentId, status }: { documentId: string; status: string }) => {
+      const res = await apiRequest("PUT", `/api/documents/${documentId}/status`, { status });
+      return res.json();
+    },
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+      toast({
+        title: "Status berhasil diperbarui",
+        description: `Dokumen telah diperbarui ke status: ${getStatusText(variables.status)}`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Gagal memperbarui status",
+        description: "Terjadi kesalahan saat memperbarui status dokumen",
+        variant: "destructive",
+      });
     },
   });
 
@@ -93,6 +118,8 @@ export default function Dashboard() {
         return "bg-orange-100 text-orange-800";
       case "received":
         return "bg-blue-100 text-blue-800";
+      case "processed":
+        return "bg-green-100 text-green-800";
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -108,10 +135,18 @@ export default function Dashboard() {
       case "received":
         return "Diterima";
       case "processed":
-        return "Diproses";
+        return "Selesai";
       default:
         return status;
     }
+  };
+
+  const handleStatusUpdate = (documentId: string, newStatus: string) => {
+    updateDocumentStatusMutation.mutate({ documentId, status: newStatus });
+  };
+
+  const handleMarkAsCompleted = (documentId: string) => {
+    updateDocumentStatusMutation.mutate({ documentId, status: "processed" });
   };
 
   const getClassificationText = (classification: string) => {
@@ -536,6 +571,30 @@ export default function Dashboard() {
                                     <Download className="w-4 h-4 mr-2" />
                                     Unduh File
                                   </Button>
+                                  
+                                  {/* Status Update Buttons in Dialog - Only for Pemda Boltim */}
+                                  {user?.role === "pemda_boltim" && doc.status !== "processed" && (
+                                    <>
+                                      <Button 
+                                        onClick={() => handleMarkAsCompleted(doc.id)}
+                                        disabled={updateDocumentStatusMutation.isPending}
+                                        className="bg-green-600 hover:bg-green-700"
+                                      >
+                                        <CheckCircle className="w-4 h-4 mr-2" />
+                                        Tandai Selesai
+                                      </Button>
+                                      
+                                      <Select onValueChange={(value) => handleStatusUpdate(doc.id, value)}>
+                                        <SelectTrigger className="w-40">
+                                          <SelectValue placeholder="Update Status" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="received">Diterima</SelectItem>
+                                          <SelectItem value="processed">Selesai</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    </>
+                                  )}
                                 </div>
                               </div>
                             </DialogContent>
@@ -549,6 +608,41 @@ export default function Dashboard() {
                           >
                             <Download className="w-4 h-4" />
                           </Button>
+                          
+                          {/* Status Update Buttons - Only for Pemda Boltim (recipients) */}
+                          {user?.role === "pemda_boltim" && doc.status !== "processed" && (
+                            <>
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                onClick={() => handleMarkAsCompleted(doc.id)}
+                                data-testid={`button-mark-completed-${doc.id}`}
+                                disabled={updateDocumentStatusMutation.isPending}
+                                className="ml-1 text-green-600 hover:text-green-700 hover:bg-green-50"
+                                title="Tandai Selesai"
+                              >
+                                <CheckCircle className="w-4 h-4" />
+                              </Button>
+                              
+                              <Select onValueChange={(value) => handleStatusUpdate(doc.id, value)}>
+                                <SelectTrigger asChild>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm"
+                                    className="ml-1 w-8 h-8 p-0"
+                                    data-testid={`button-manual-status-${doc.id}`}
+                                    title="Update Status Manual"
+                                  >
+                                    <Edit3 className="w-4 h-4" />
+                                  </Button>
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="received">Diterima</SelectItem>
+                                  <SelectItem value="processed">Selesai</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </>
+                          )}
                         </td>
                       </tr>
                     ))}
