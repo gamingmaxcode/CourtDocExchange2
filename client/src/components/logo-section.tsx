@@ -19,7 +19,7 @@ export function LogoSection() {
       {/* Exchange Icon */}
       <div className="flex flex-col items-center justify-center px-4">
         <div className="w-36 h-36 bg-primary/10 rounded-full flex items-center justify-center">
-          <ArrowLeftRight className="w-18 h-18 text-primary" />
+          <ArrowLeftRight className="w-16 h-16 text-primary" />
         </div>
       </div>
       {/* Pemda Boltim Logo */}

@@ -625,16 +625,8 @@ export default function Dashboard() {
                               </Button>
                               
                               <Select onValueChange={(value) => handleStatusUpdate(doc.id, value)}>
-                                <SelectTrigger asChild>
-                                  <Button 
-                                    variant="ghost" 
-                                    size="sm"
-                                    className="ml-1 w-8 h-8 p-0"
-                                    data-testid={`button-manual-status-${doc.id}`}
-                                    title="Update Status Manual"
-                                  >
-                                    <Edit3 className="w-4 h-4" />
-                                  </Button>
+                                <SelectTrigger className="ml-1 w-8 h-8 p-0">
+                                  <Edit3 className="w-4 h-4" />
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="received">Diterima</SelectItem>
