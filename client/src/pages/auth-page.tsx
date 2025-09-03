@@ -73,8 +73,8 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen gradient-bg flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Left Column - Form */}
+      <div className="w-full max-w-md">
+        {/* Form Card */}
         <Card className="w-full">
           <CardHeader className="space-y-6">
             <LogoSection />
@@ -225,35 +225,6 @@ export default function AuthPage() {
             )}
           </CardContent>
         </Card>
-
-        {/* Right Column - Hero */}
-        <div className="hidden lg:flex flex-col justify-center items-center text-white p-8">
-          <div className="text-center space-y-6">
-            <div className="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center mx-auto">
-              <Scale className="w-12 h-12" />
-            </div>
-            <h2 className="text-3xl font-bold">Sistem Terpadu</h2>
-            <p className="text-lg text-white/90 leading-relaxed">
-              SIMPERA (Sistem Informasi Pertukaran Dokumen Pengadilan Agama) - Platform digital 
-              untuk pertukaran dokumen resmi antara PA Tutuyan dan Pemda Boltim dalam penanganan 
-              perkara yang melibatkan ASN.
-            </p>
-            <div className="grid grid-cols-2 gap-4 pt-6">
-              <div className="text-center">
-                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-2">
-                  <Scale className="w-6 h-6" />
-                </div>
-                <p className="text-sm">PA Tutuyan</p>
-              </div>
-              <div className="text-center">
-                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-2">
-                  <Landmark className="w-6 h-6" />
-                </div>
-                <p className="text-sm">Pemda Boltim</p>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );
