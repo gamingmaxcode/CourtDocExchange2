@@ -17,11 +17,10 @@ export function LogoSection() {
         <p className="text-sm text-muted-foreground">PA Tutuyan</p>
       </div>
       {/* Exchange Icon */}
-      <div className="flex flex-col items-center justify-center px-4 text-[20px]">
-        <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-          <ArrowLeftRight className="w-6 h-6 text-primary" />
+      <div className="flex flex-col items-center justify-center px-4">
+        <div className="w-36 h-36 bg-primary/10 rounded-full flex items-center justify-center">
+          <ArrowLeftRight className="w-18 h-18 text-primary" />
         </div>
-        <p className="text-xs text-muted-foreground text-center">Pertukaran<br />Dokumen</p>
       </div>
       {/* Pemda Boltim Logo */}
       <div className="text-center">
