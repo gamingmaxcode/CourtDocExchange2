@@ -174,7 +174,6 @@ export default function Dashboard() {
           </div>
         </div>
       </header>
-
       <div className="flex">
         {/* Sidebar Navigation */}
         <aside className="w-64 bg-card border-r border-border h-screen sticky top-0">
@@ -354,7 +353,7 @@ export default function Dashboard() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-muted-foreground">ASN Terlibat</p>
+                    <p className="text-sm text-muted-foreground">ASN Yang Berperkara</p>
                     <p className="text-2xl font-bold text-blue-600" data-testid="stat-involved-asn">
                       {stats.involvedASN}
                     </p>
@@ -565,7 +564,6 @@ export default function Dashboard() {
           </Card>
         </main>
       </div>
-
       {/* Floating Chat Widget */}
       <FloatingChat />
     </div>
