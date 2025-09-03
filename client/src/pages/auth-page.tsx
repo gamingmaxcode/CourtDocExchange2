@@ -17,17 +17,11 @@ import { useToast } from "@/hooks/use-toast";
 const loginSchema = z.object({
   username: z.string().min(1, "Username wajib diisi"),
   password: z.string().min(1, "Password wajib diisi"),
-  role: z.enum(["admin", "pa_tutuyan", "pemda_boltim"], {
-    required_error: "Jenis pengguna wajib dipilih",
-  }),
   captcha: z.string().min(1, "Kode keamanan wajib diisi"),
 });
 
 const forgotPasswordSchema = z.object({
   username: z.string().min(1, "Username wajib diisi"),
-  role: z.enum(["admin", "pa_tutuyan", "pemda_boltim"], {
-    required_error: "Jenis pengguna wajib dipilih",
-  }),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -44,7 +38,6 @@ export default function AuthPage() {
     defaultValues: {
       username: "",
       password: "",
-      role: undefined,
       captcha: "",
     },
   });
@@ -53,7 +46,6 @@ export default function AuthPage() {
     resolver: zodResolver(forgotPasswordSchema),
     defaultValues: {
       username: "",
-      role: undefined,
     },
   });
 
@@ -74,7 +66,7 @@ export default function AuthPage() {
     // Simulate forgot password functionality
     toast({
       title: "Reset Password",
-      description: `Instruksi reset password telah dikirim ke administrator untuk akun ${data.username} (${data.role}).`,
+      description: `Instruksi reset password telah dikirim ke administrator untuk akun ${data.username}.`,
     });
     setCurrentView("login");
   };
@@ -100,28 +92,6 @@ export default function AuthPage() {
             {currentView === "login" && (
               <div className="space-y-4">
                 <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
-                  <div>
-                    <Label htmlFor="role">Jenis Pengguna</Label>
-                    <Select 
-                      value={loginForm.watch("role")} 
-                      onValueChange={(value) => loginForm.setValue("role", value as any)}
-                    >
-                      <SelectTrigger data-testid="select-role">
-                        <SelectValue placeholder="Pilih Jenis Pengguna" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="admin">Administrator</SelectItem>
-                        <SelectItem value="pa_tutuyan">Petugas PA Tutuyan</SelectItem>
-                        <SelectItem value="pemda_boltim">Petugas Pemda Boltim</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {loginForm.formState.errors.role && (
-                      <p className="text-sm text-destructive mt-1">
-                        {loginForm.formState.errors.role.message}
-                      </p>
-                    )}
-                  </div>
-
                   <div>
                     <Label htmlFor="username">Username</Label>
                     <Input
@@ -221,28 +191,6 @@ export default function AuthPage() {
                 </div>
                 
                 <form onSubmit={forgotPasswordForm.handleSubmit(handleForgotPassword)} className="space-y-4">
-                  <div>
-                    <Label htmlFor="forgotRole">Jenis Pengguna</Label>
-                    <Select 
-                      value={forgotPasswordForm.watch("role")} 
-                      onValueChange={(value) => forgotPasswordForm.setValue("role", value as any)}
-                    >
-                      <SelectTrigger data-testid="select-forgot-role">
-                        <SelectValue placeholder="Pilih Jenis Pengguna" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="admin">Administrator</SelectItem>
-                        <SelectItem value="pa_tutuyan">Petugas PA Tutuyan</SelectItem>
-                        <SelectItem value="pemda_boltim">Petugas Pemda Boltim</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {forgotPasswordForm.formState.errors.role && (
-                      <p className="text-sm text-destructive mt-1">
-                        {forgotPasswordForm.formState.errors.role.message}
-                      </p>
-                    )}
-                  </div>
-
                   <div>
                     <Label htmlFor="forgotUsername">Username</Label>
                     <Input
